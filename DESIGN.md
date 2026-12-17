@@ -112,3 +112,17 @@ working through Workers' default HTML handling. Headers and caching are in `publ
 - Fresnel `pow(1 - dot(N, V), k)` with additive blending is the cheapest convincing hologram; scan lines in
   world space sell the "projected light" look.
 - Rendering on the GSAP ticker (shared with Lenis) avoids two competing rAF loops.
+
+## Interface effects (added 18 Dec 2026)
+
+Aninda asked for effects from React Bits and GetLayers. GetLayers layers need a paid plan to ship, so only
+free React Bits pieces are used, ported to plain TypeScript and CSS (the site has no React), in mint only:
+
+- **Dot Grid** behind "Let's talk": a field of dots that bends around the mouse and ripples out from a click
+  or tap. Runs only while something moves, then sleeps.
+- **Spotlight Card** on the service rows and the three steps: a soft mint light follows the mouse.
+- **Decrypted Text** on the section headings: each resolves from random characters the first time it shows.
+- **Shiny Text** on "business." in the headline, **Star Border** on the outline buttons, **Click Spark** on
+  every click or tap.
+
+All of them load after the page is ready and are skipped with reduced motion. Licence: `THIRD_PARTY_NOTICES.md`.

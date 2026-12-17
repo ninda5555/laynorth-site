@@ -155,6 +155,9 @@ if (!reduced && matchMedia('(pointer: coarse)').matches) {
 }
 
 
+/* ---------- interface effects (adapted from React Bits) ---------- */
+if (!reduced) import('./fx/effects').then((m) => m.initEffects()).catch(() => {});
+
 // hide the not-yet-revealed blocks only now, so nothing is hidden if this file never loads
 if (!reduced) {
   root.classList.add('motion-ready');
