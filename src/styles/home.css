@@ -98,7 +98,7 @@ h2{font:700 clamp(28px,4.2vw,48px)/1.08 Mont,sans-serif;letter-spacing:-.035em;m
 .official b{color:var(--text)}
 
 /* ---------- reveals (only with JS and motion) ---------- */
-.js:not(.no-motion) [data-r]{opacity:0;transform:translateY(28px)}
+.motion-ready [data-r]{opacity:0;transform:translateY(28px)}
 
 /* ---------- desktop cursor ring ---------- */
 .ring{position:fixed;left:0;top:0;z-index:40;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1px solid rgb(167 243 160/.6);box-shadow:0 0 18px rgb(167 243 160/.25);pointer-events:none;opacity:0;transition:opacity .3s ease-out,width .2s var(--ease),height .2s var(--ease),margin .2s var(--ease)}
