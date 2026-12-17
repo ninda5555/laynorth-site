@@ -1,11 +1,10 @@
 import './styles/home-entry.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ScrambleTextPlugin } from 'gsap/ScrambleTextPlugin';
 import Lenis from 'lenis';
 import { story, screenIndex, type Tier } from './story';
 
-gsap.registerPlugin(ScrollTrigger, ScrambleTextPlugin);
+gsap.registerPlugin(ScrollTrigger);
 
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -149,9 +148,12 @@ const boot = document.querySelector<HTMLElement>('.boot');
 const showHud = () => root.classList.add('hud-on');
 if (boot && !reduced && !sessionStorage.getItem('ln-boot') && innerWidth > 820) {
   sessionStorage.setItem('ln-boot', '1');
-  const lines = ['> initializing laynorth.core', '> loading whale.hologram', '> system online ✓'];
-  const tl = gsap.timeline({ onComplete: () => { gsap.to(boot, { opacity: 0, duration: 0.3, onComplete: () => { boot.textContent = ''; showHud(); } }); } });
-  lines.forEach((l) => tl.to(boot, { duration: 0.38, scrambleText: { text: l, chars: '01<>/_', speed: 1.2 }, ease: 'none' }).to({}, { duration: 0.06 }));
+  import('gsap/ScrambleTextPlugin').then(({ ScrambleTextPlugin }) => {
+    gsap.registerPlugin(ScrambleTextPlugin);
+    const lines = ['> initializing laynorth.core', '> loading whale.hologram', '> system online ✓'];
+    const tl = gsap.timeline({ onComplete: () => { gsap.to(boot, { opacity: 0, duration: 0.3, onComplete: () => { boot.textContent = ''; showHud(); } }); } });
+    lines.forEach((l) => tl.to(boot, { duration: 0.38, scrambleText: { text: l, chars: '01<>/_', speed: 1.2 }, ease: 'none' }).to({}, { duration: 0.06 }));
+  }).catch(showHud);
 } else {
   showHud();
 }
@@ -218,7 +220,8 @@ const startWorldOnce = () => { if (!worldStarted) { worldStarted = true; loadWor
 (['pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown', 'scroll'] as const).forEach((e) =>
   addEventListener(e, startWorldOnce, { once: true, passive: true }));
 const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 500));
-const later = () => setTimeout(() => idle(startWorldOnce), 4000);
+// On phones the live 3D waits for the first touch or scroll, so the first load stays light.
+const later = () => { if (!matchMedia('(pointer: coarse), (max-width: 820px)').matches) setTimeout(() => idle(startWorldOnce), 4000); };
 if (document.readyState === 'complete') later();
 else addEventListener('load', later, { once: true });
 
