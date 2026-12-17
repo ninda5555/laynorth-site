@@ -45,7 +45,7 @@ const knockUpdate = (s: ScrollTrigger) => {
   showScreen();
 };
 mm.add('(min-width: 821px)', () => {
-  // desktop: pin Knocklane while the whale becomes a phone and the screens step through
+  // desktop: pin Knocklane while the dots stream into a phone and the screens step through
   ScrollTrigger.create({ trigger: '#knocklane', pin: '#knocklane .pin', start: 'top top', end: '+=220%', anticipatePin: 1, onUpdate: knockUpdate, onRefresh: knockUpdate });
 });
 mm.add('(max-width: 820px)', () => {
@@ -66,7 +66,7 @@ if (!reduced) {
   });
   gsap.to('.trace span', { scaleX: 1, ease: 'none', scrollTrigger: { trigger: '.steps', start: 'top 75%', end: 'bottom 55%', scrub: true } });
 }
-// one service row lights at a time while the mark's matching layer glows
+// one service row lights at a time while the dots draw that service
 const rows = [...document.querySelectorAll('.row')];
 ScrollTrigger.create({
   trigger: '#what', start: 'top 75%', end: 'bottom 25%',
@@ -103,7 +103,7 @@ if (boot && !reduced && !sessionStorage.getItem('ln-boot') && innerWidth > 820) 
   sessionStorage.setItem('ln-boot', '1');
   import('gsap/ScrambleTextPlugin').then(({ ScrambleTextPlugin }) => {
     gsap.registerPlugin(ScrambleTextPlugin);
-    const lines = ['> initializing laynorth.core', '> loading whale.hologram', '> system online ✓'];
+    const lines = ['> initializing laynorth.core', '> assembling dot.field', '> system online ✓'];
     const tl = gsap.timeline({ onComplete: () => { gsap.to(boot, { opacity: 0, duration: 0.3, onComplete: () => { boot.textContent = ''; showHud(); } }); } });
     lines.forEach((l) => tl.to(boot, { duration: 0.38, scrambleText: { text: l, chars: '01<>/_', speed: 1.2 }, ease: 'none' }).to({}, { duration: 0.06 }));
   }).catch(showHud);
@@ -125,8 +125,9 @@ if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
     ring.classList.toggle('hot', !!(e.target as Element).closest?.('a,button'));
     story.pointer.x = (e.clientX / innerWidth) * 2 - 1;
     story.pointer.y = (e.clientY / innerHeight) * 2 - 1;
+    story.hover = true;
   }, { passive: true });
-  document.addEventListener('pointerleave', () => ring.classList.remove('on'));
+  document.addEventListener('pointerleave', () => { ring.classList.remove('on'); story.hover = false; });
   document.querySelectorAll<HTMLElement>('[data-magnetic]').forEach((b) => {
     const mx = gsap.quickTo(b, 'x', { duration: 0.4, ease: 'expo.out' });
     const my = gsap.quickTo(b, 'y', { duration: 0.4, ease: 'expo.out' });
@@ -139,7 +140,7 @@ if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
   });
 }
 
-/* ---------- phone tilt moves the whale, only after a tap ---------- */
+/* ---------- phone tilt turns the dot shapes, only after a tap ---------- */
 if (!reduced && matchMedia('(pointer: coarse)').matches) {
   addEventListener('pointerdown', async () => {
     const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;

@@ -1,5 +1,5 @@
 /* Design tokens: exact values from the live site's style.css and favicon.svg (commit e0274e2).
-   Mint is the only UI accent. Whale blue lives only in the 3D world (src/three/palette.ts). */
+   Mint is the only UI accent. The 3D dots use the same mint and white (src/three/palette.ts). */
 :root{
   --bg:#101114;
   --panel:#16181c;

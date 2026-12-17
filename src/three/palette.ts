@@ -1,10 +1,9 @@
 import { Color } from 'three';
 
-/** 3D world colours. Whale blue lives only here; mint is the bioluminescent glow. */
+/** 3D world colours: the site theme only. Mint dots, a few white ones, a faint deep glow behind them. */
 export const palette = {
-  bg: new Color('#101114'), // page background: the ocean fades into it
-  deep: new Color('#0B2545'), // deep ocean
-  whale: new Color('#1E6FD9'), // whale blue
-  mint: new Color('#a7f3a0'), // glow: particles, scan lines, rim light
-  white: new Color('#f5f5f5'), // the mark's bottom chevron
+  bg: new Color('#101114'), // page background
+  deep: new Color('#0B2545'), // faint glow behind the dots
+  mint: new Color('#a7f3a0'), // the accent: most dots
+  white: new Color('#f5f5f5'), // some dots, like the white chevron in the logo
 };

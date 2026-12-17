@@ -3,7 +3,7 @@
 .world-on #world{opacity:1}
 .atmos{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .atmos::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgb(42 46 52/.22) 1px,transparent 1px),linear-gradient(90deg,rgb(42 46 52/.22) 1px,transparent 1px);background-size:88px 88px;-webkit-mask-image:radial-gradient(80% 70% at 50% 40%,#000 20%,transparent 80%);mask-image:radial-gradient(80% 70% at 50% 40%,#000 20%,transparent 80%);opacity:.5}
-/* a still frame of the same scene (rendered from the same whale geometry): shown until the live 3D
+/* a still frame of the same scene (rendered from the same dot shapes): shown until the live 3D
    takes over, and kept for the static tier (no WebGL or reduced motion) */
 .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:url(/media/poster-wide.webp) 50% 50%/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent);transition:opacity 1.2s var(--ease)}
 .world-on .hero::before{opacity:0}

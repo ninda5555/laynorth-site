@@ -3,38 +3,29 @@ import {
   BufferAttribute,
   BufferGeometry,
   Float32BufferAttribute,
-  Group,
   LineSegments,
-  Matrix4,
   Mesh,
   PerspectiveCamera,
   Points,
   Scene,
   ShaderMaterial,
   Vector3,
+  Vector4,
   WebGLRenderer,
-  EdgesGeometry,
   MathUtils,
 } from 'three';
-import { MeshSurfaceSampler } from 'three/addons/math/MeshSurfaceSampler.js';
 import gsap from 'gsap';
-import { story, morphValue, smooth, type Tier } from '../story';
+import { story, stageValue, smooth, type Tier } from '../story';
 import { palette } from './palette';
-import { buildWhaleMesh, buildWhaleLines, HALF_LEN } from './whaleGeometry';
-import { buildMarkLayers, MARK_REST_Y } from './markGeometry';
+import { rng, markPoint, chatPoint, webPoint, adsPoint, phonePoint, wavePoint, globePoint } from './shapes';
 import * as G from './glsl';
 
 const TIERS = {
-  high: { particles: 18000, plankton: 2400, dpr: 2 },
-  low: { particles: 6000, plankton: 800, dpr: 1.25 },
+  high: { particles: 20000, dust: 2400, dpr: 2 },
+  low: { particles: 7000, dust: 800, dpr: 1.25 },
 };
 
-type Pose = { x: number; y: number; z: number; yaw: number; pitch: number; s: number; roll: number };
-const lerp = MathUtils.lerp;
-const mixPose = (a: Pose, b: Pose, t: number): Pose => ({
-  x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), z: lerp(a.z, b.z, t),
-  yaw: lerp(a.yaw, b.yaw, t), pitch: lerp(a.pitch, b.pitch, t), s: lerp(a.s, b.s, t), roll: lerp(a.roll, b.roll, t),
-});
+type Place = [number, number, number, number]; // x, y, z, scale
 
 const yieldToMain = () => new Promise<void>((r) => setTimeout(r, 0));
 
@@ -46,30 +37,24 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   const camera = new PerspectiveCamera(35, 1, 0.1, 60);
   camera.position.set(0, 0, 10);
   const scene = new Scene();
-
   const time = { value: 0 };
-  const halfLen = { value: HALF_LEN };
-  const common = { uTime: time, uHalfLen: halfLen };
 
-  /* ---------- ocean backdrop ---------- */
-  const oceanMat = new ShaderMaterial({
-    vertexShader: G.oceanVert,
-    fragmentShader: G.oceanFrag,
-    depthWrite: false,
-    depthTest: false,
+  /* ---------- backdrop ---------- */
+  const backMat = new ShaderMaterial({
+    vertexShader: G.backVert, fragmentShader: G.backFrag, depthWrite: false, depthTest: false,
     uniforms: {
-      uTime: time, uOcean: { value: 1 }, uAspect: { value: 1 },
-      uBg: { value: palette.bg }, uDeep: { value: palette.deep }, uBody: { value: palette.whale },
+      uTime: time, uAspect: { value: 1 }, uGlowPos: { value: [0.72, 0.48] }, uGlow: { value: 1 },
+      uBg: { value: palette.bg }, uDeep: { value: palette.deep }, uMint: { value: palette.mint },
     },
   });
   const tri = new BufferGeometry();
   tri.setAttribute('position', new Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const ocean = new Mesh(tri, oceanMat);
-  ocean.frustumCulled = false;
-  ocean.renderOrder = -10;
-  scene.add(ocean);
+  const back = new Mesh(tri, backMat);
+  back.frustumCulled = false;
+  back.renderOrder = -10;
+  scene.add(back);
 
-  /* ---------- grid planes far below ---------- */
+  /* ---------- grid far below ---------- */
   const gridPts: number[] = [];
   for (let x = -24; x <= 24; x += 1.5) gridPts.push(x, 0, -34, x, 0, 6);
   for (let z = -34; z <= 6; z += 1.5) gridPts.push(-24, 0, z, 24, 0, z);
@@ -77,103 +62,77 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   gridGeo.setAttribute('position', new Float32BufferAttribute(gridPts, 3));
   const gridMat = new ShaderMaterial({
     vertexShader: G.gridVert, fragmentShader: G.gridFrag, transparent: true, depthWrite: false,
-    blending: AdditiveBlending, uniforms: { uAlpha: { value: 0.5 }, uBody: { value: palette.whale }, uTime: time },
+    blending: AdditiveBlending, uniforms: { uAlpha: { value: 0.5 }, uColor: { value: palette.mint }, uTime: time },
   });
   const grid = new LineSegments(gridGeo, gridMat);
   grid.position.y = -3.6;
   scene.add(grid);
 
-  /* ---------- plankton ---------- */
-  const PL = TIERS.high.plankton;
-  const plPos = new Float32Array(PL * 3);
-  const plRand = new Float32Array(PL * 4);
-  for (let i = 0; i < PL; i++) {
-    plPos.set([(Math.random() - 0.5) * 26, (Math.random() - 0.5) * 14, -16 + Math.random() * 19], i * 3);
-    plRand.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4);
+  /* ---------- dust ---------- */
+  const DU = TIERS.high.dust;
+  const duPos = new Float32Array(DU * 3);
+  const duRand = new Float32Array(DU * 4);
+  const r0 = rng(3);
+  for (let i = 0; i < DU; i++) {
+    duPos.set([(r0() - 0.5) * 26, (r0() - 0.5) * 14, -16 + r0() * 19], i * 3);
+    duRand.set([r0(), r0(), r0(), r0()], i * 4);
   }
-  const plGeo = new BufferGeometry();
-  plGeo.setAttribute('position', new BufferAttribute(plPos, 3));
-  plGeo.setAttribute('aRand', new BufferAttribute(plRand, 4));
-  const plMat = new ShaderMaterial({
-    vertexShader: G.planktonVert, fragmentShader: G.particleFrag, transparent: true, depthWrite: false,
-    blending: AdditiveBlending,
-    uniforms: { uTime: time, uLift: { value: 0 }, uPR: { value: 1 }, uAlpha: { value: 0.9 }, uBody: { value: palette.whale }, uGlow: { value: palette.mint } },
+  const duGeo = new BufferGeometry();
+  duGeo.setAttribute('position', new BufferAttribute(duPos, 3));
+  duGeo.setAttribute('aRand', new BufferAttribute(duRand, 4));
+  const duMat = new ShaderMaterial({
+    vertexShader: G.dustVert, fragmentShader: G.dotFrag, transparent: true, depthWrite: false, blending: AdditiveBlending,
+    uniforms: { uTime: time, uLift: { value: 0 }, uPR: { value: 1 }, uAlpha: { value: 0.9 }, uMint: { value: palette.mint }, uWhite: { value: palette.white } },
   });
-  const plankton = new Points(plGeo, plMat);
-  plankton.frustumCulled = false;
-  scene.add(plankton);
+  const dust = new Points(duGeo, duMat);
+  dust.frustumCulled = false;
+  scene.add(dust);
 
   await yieldToMain();
-  /* ---------- whale ---------- */
-  const whale = new Group();
-  scene.add(whale);
-  const whaleGeo = buildWhaleMesh();
-  const holoUniforms = {
-    ...common, uSwim: { value: 1 }, uAlpha: { value: 1 }, uVeins: { value: 1 },
-    uDeep: { value: palette.deep }, uBody: { value: palette.whale }, uGlow: { value: palette.mint },
-  };
-  const holo = new Mesh(whaleGeo, new ShaderMaterial({
-    vertexShader: G.holoVert, fragmentShader: G.holoFrag, uniforms: holoUniforms,
-    transparent: true, depthWrite: false, blending: AdditiveBlending,
-  }));
-  whale.add(holo);
-  const lineUniforms = { ...common, uSwim: { value: 1 }, uAlpha: { value: 1 }, uBody: { value: palette.whale }, uGlow: { value: palette.mint } };
-  const wire = new LineSegments(buildWhaleLines(), new ShaderMaterial({
-    vertexShader: G.lineVert, fragmentShader: G.lineFrag, uniforms: lineUniforms,
-    transparent: true, depthWrite: false, blending: AdditiveBlending,
-  }));
-  whale.add(wire);
-
-  await yieldToMain();
-  /* ---------- particles: whale surface, data stream, phone ---------- */
+  /* ---------- the dots: one position per shape ---------- */
   const N = TIERS.high.particles;
-  const pPos = new Float32Array(N * 3);
-  const pPhone = new Float32Array(N * 3);
-  const pRand = new Float32Array(N * 4);
-  const sampler = new MeshSurfaceSampler(new Mesh(whaleGeo)).build();
-  const tmp = new Vector3();
-  // shuffle-friendly: the first `count` particles must already look complete for the low tier
+  const r = rng(11);
+  const mk = () => new Float32Array(N * 3);
+  const aMark = mk(), aChat = mk(), aWeb = mk(), aAds = mk(), aPhone = mk(), aWave = mk(), aGlobe = mk();
+  const aRand = new Float32Array(N * 4);
   for (let i = 0; i < N; i++) {
-    sampler.sample(tmp);
-    pPos.set([tmp.x, tmp.y, tmp.z], i * 3);
-    pPhone.set(phonePoint(i), i * 3);
-    pRand.set([Math.random(), Math.random(), Math.random(), Math.random()], i * 4);
+    const m = markPoint(r);
+    aMark.set(m.p, i * 3);
+    aChat.set(chatPoint(r), i * 3);
+    aWeb.set(webPoint(r), i * 3);
+    aAds.set(adsPoint(r), i * 3);
+    aPhone.set(phonePoint(r), i * 3);
+    aWave.set(wavePoint(r), i * 3);
+    aGlobe.set(globePoint(r, i, N), i * 3);
+    // y picks the stream column and the colour: the logo's bottom chevron stays white, as in the logo
+    const y = m.layer === 2 ? 0.74 + r() * 0.26 : m.layer === 3 ? r() : r() * 0.74;
+    aRand.set([r(), y, r(), r()], i * 4);
+    if ((i & 2047) === 0) await yieldToMain();
   }
   const pGeo = new BufferGeometry();
-  pGeo.setAttribute('position', new BufferAttribute(pPos, 3));
-  pGeo.setAttribute('aPhone', new BufferAttribute(pPhone, 3));
-  pGeo.setAttribute('aRand', new BufferAttribute(pRand, 4));
+  pGeo.setAttribute('position', new BufferAttribute(aMark, 3));
+  pGeo.setAttribute('aChat', new BufferAttribute(aChat, 3));
+  pGeo.setAttribute('aWeb', new BufferAttribute(aWeb, 3));
+  pGeo.setAttribute('aAds', new BufferAttribute(aAds, 3));
+  pGeo.setAttribute('aPhone', new BufferAttribute(aPhone, 3));
+  pGeo.setAttribute('aWave', new BufferAttribute(aWave, 3));
+  pGeo.setAttribute('aGlobe', new BufferAttribute(aGlobe, 3));
+  pGeo.setAttribute('aRand', new BufferAttribute(aRand, 4));
+  const places = Array.from({ length: 8 }, () => new Vector4(0, 0, 0, 1));
   const pUniforms = {
-    ...common,
-    uWhale: { value: new Matrix4() }, uMorph: { value: 0 }, uIntro: { value: 0 },
+    uTime: time, uStage: { value: 0 }, uIntro: { value: 0 },
     uView: { value: [5, 3] as [number, number] }, uPhoneC: { value: new Vector3(3, 0, 0) },
-    uPhoneS: { value: [1, 2.16] as [number, number] }, uSize: { value: 2.6 }, uPR: { value: 1 },
-    uAlpha: { value: 1 }, uBody: { value: palette.whale }, uGlow: { value: palette.mint },
+    uPhoneS: { value: [1, 2.16] as [number, number] }, uPlace: { value: places },
+    uYaw: { value: 0 }, uPitch: { value: 0 }, uPointer: { value: new Vector3(99, 99, 0) }, uRepel: { value: 0 },
+    uSize: { value: 2.6 }, uPR: { value: 1 }, uAlpha: { value: 1 },
+    uMint: { value: palette.mint }, uWhite: { value: palette.white },
   };
-  const particles = new Points(pGeo, new ShaderMaterial({
-    vertexShader: G.particleVert, fragmentShader: G.particleFrag, uniforms: pUniforms,
+  const dots = new Points(pGeo, new ShaderMaterial({
+    vertexShader: G.dotVert, fragmentShader: G.dotFrag, uniforms: pUniforms,
     transparent: true, depthWrite: false, blending: AdditiveBlending,
   }));
-  particles.frustumCulled = false;
-  scene.add(particles);
-
-  await yieldToMain();
-  /* ---------- the Laynorth mark: three glass layers ---------- */
-  const mark = new Group();
-  scene.add(mark);
-  const layerColors = [palette.mint, palette.mint, palette.white];
-  const layers = buildMarkLayers().map((geo, i) => {
-    const u = {
-      ...common, uSwim: { value: 0 }, uAlpha: { value: 0 }, uVeins: { value: 0 },
-      uDeep: { value: palette.deep }, uBody: { value: palette.whale }, uGlow: { value: layerColors[i] },
-    };
-    const g = new Group();
-    g.add(new Mesh(geo, new ShaderMaterial({ vertexShader: G.holoVert, fragmentShader: G.holoFrag, uniforms: u, transparent: true, depthWrite: false, blending: AdditiveBlending })));
-    const eu = { ...common, uSwim: { value: 0 }, uAlpha: { value: 0 }, uBody: { value: layerColors[i] }, uGlow: { value: layerColors[i] } };
-    g.add(new LineSegments(new EdgesGeometry(geo, 30), new ShaderMaterial({ vertexShader: G.lineVert, fragmentShader: G.lineFrag, uniforms: eu, transparent: true, depthWrite: false, blending: AdditiveBlending })));
-    mark.add(g);
-    return { g, u, eu };
-  });
+  dots.frustumCulled = false;
+  scene.add(dots);
 
   /* ---------- sizing and tiers ---------- */
   let vw = 0, vh = 0, halfH = 1, halfW = 1, narrow = false;
@@ -189,31 +148,46 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
     halfH = Math.tan(MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
     halfW = halfH * camera.aspect;
     pUniforms.uView.value = [halfW, halfH];
-    oceanMat.uniforms.uAspect.value = camera.aspect;
+    backMat.uniforms.uAspect.value = camera.aspect;
   }
   function applyTier() {
     const t = TIERS[level];
     const pr = Math.min(window.devicePixelRatio || 1, t.dpr);
     renderer.setPixelRatio(pr);
     pUniforms.uPR.value = pr;
-    plMat.uniforms.uPR.value = pr;
+    duMat.uniforms.uPR.value = pr;
     pGeo.setDrawRange(0, t.particles);
-    plGeo.setDrawRange(0, t.plankton);
+    duGeo.setDrawRange(0, t.dust);
     pUniforms.uSize.value = level === 'high' ? 2.4 : 3.4;
     vw = 0; resize();
   }
   applyTier();
   window.addEventListener('resize', resize, { passive: true });
 
-  /* ---------- poses ---------- */
-  const P = (x: number, y: number, z: number, yaw: number, pitch: number, s: number, roll = -0.25): Pose => ({ x, y, z, yaw, pitch, s, roll });
-  const poses = () => narrow
-    ? { hero: P(-0.15, -2.25, 0, Math.PI + 0.35, -0.02, 0.42), what: P(-1.2, 1.6, -6, Math.PI + 0.9, 0.1, 0.5), contact: P(-0.1, -2.0, 0, Math.PI + 0.3, 0.05, 0.4) }
-    : { hero: P(3.05, -1.3, 0, Math.PI + 0.42, -0.04, 0.84), what: P(-3.4, 0.9, -6, Math.PI + 0.95, 0.12, 0.62), contact: P(2.2, -0.5, 0, Math.PI + 0.32, 0.04, 0.74) };
+  /* ---------- where each shape sits (desktop: right of the text; phones: centred, behind or below it) ---------- */
+  function layout(): Place[] {
+    if (narrow) {
+      return [
+        [0, -1.85, 0, 1.0], // mark, under the hero headline
+        [0, 0.3, -3, 1.45], [0, 0.3, -3, 1.4], [0, 0.3, -3, 1.45], // services, behind the rows
+        [0, 0, 0, 1], [0, 0, 0, 1], // stream, phone (set elsewhere)
+        [0, 0, -2, 1.1], // helix
+        [0, -1.45, -1.5, 0.95], // globe
+      ];
+    }
+    const x = Math.min(3.2, halfW * 0.55);
+    return [
+      [x, -0.15, 0, 1.45],
+      [x, 0.1, 0, 1.25], [x, 0.1, 0, 1.2], [x, 0.1, 0, 1.3],
+      [0, 0, 0, 1], [0, 0, 0, 1],
+      [0, -0.2, -1.5, 1.2],
+      [x * 0.95, -0.1, 0, 1.35],
+    ];
+  }
 
   /* ---------- loop ---------- */
-  const damp = { morph: 0, px: 0, py: 0, ocean: 1, mark: 0, sep: 0 };
-  const intro = gsap.to(pUniforms.uIntro, { value: 1, duration: 1.6, ease: 'expo.out', delay: 0.1 });
+  const damp = { stage: 0, px: 0, py: 0, repel: 0, glowX: 0.72, glowY: 0.48 };
+  const intro = gsap.to(pUniforms.uIntro, { value: 1, duration: 1.8, ease: 'expo.out', delay: 0.1 });
   const phoneRect = { cx: 3, cy: 0, w: 1, h: 2.16 };
   let frames = 0, acc = 0, slow = 0, started = performance.now();
   let alive = true;
@@ -224,70 +198,51 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
     time.value += dt;
     const k = 1 - Math.exp(-dt * 4);
 
-    const morphT = morphValue();
-    damp.morph += (morphT - damp.morph) * (1 - Math.exp(-dt * 6));
+    damp.stage += (stageValue() - damp.stage) * (1 - Math.exp(-dt * 5));
     damp.px += (story.pointer.x - damp.px) * k * 0.6;
     damp.py += (story.pointer.y - damp.py) * k * 0.6;
+    const st = damp.stage;
+    pUniforms.uStage.value = st;
 
-    // whale pose along the story
-    const ps = poses();
-    let pose = ps.hero;
-    pose = { ...pose, y: pose.y - 0.9 * story.hero, pitch: pose.pitch - 0.22 * story.hero };
-    pose = mixPose(pose, ps.what, smooth(0.0, 0.6, story.what));
-    pose = mixPose(pose, ps.contact, smooth(0.2, 0.9, story.setup));
-    const off = smooth(0.55, 1, story.contact);
-    pose = { ...pose, x: pose.x - 10 * off * off, z: pose.z - 3 * off, yaw: pose.yaw - 0.25 * off };
-    whale.position.set(pose.x + damp.px * 0.15, pose.y + Math.sin(time.value * 0.45) * 0.08, pose.z);
-    whale.rotation.set(pose.roll, pose.yaw + damp.px * 0.2, pose.pitch - damp.py * 0.1);
-    whale.scale.setScalar(pose.s);
-    whale.updateMatrixWorld();
-    pUniforms.uWhale.value.copy(whale.matrixWorld);
+    const L = layout();
+    // the mark lifts away as the hero scrolls off
+    L[0] = [L[0][0], L[0][1] + 1.2 * story.hero, L[0][2], L[0][3]];
+    L.forEach((p, i) => places[i].set(p[0], p[1] + (i === 0 || i === 7 ? Math.sin(time.value * 0.5) * 0.06 : 0), p[2], p[3]));
+    pUniforms.uYaw.value = -0.35 + damp.px * 0.45;
+    pUniforms.uPitch.value = 0.08 + damp.py * 0.18;
 
-    const whaleFade = (1 - smooth(0.15, 0.6, story.what) * 0.55) * (1 - smooth(0, 1, damp.morph));
-    holoUniforms.uAlpha.value = whaleFade * Math.min(1, pUniforms.uIntro.value * 1.4);
-    lineUniforms.uAlpha.value = whaleFade * pUniforms.uIntro.value;
-    pUniforms.uMorph.value = damp.morph;
-    pUniforms.uAlpha.value = (1 - smooth(0.15, 0.6, story.what) * 0.5 * (1 - smooth(0, 1, damp.morph))) * (1 - off * 0.9);
+    // the pointer pushes the dots (mouse only; on phones the dots react to scroll)
+    damp.repel += ((story.hover ? 1 : 0) - damp.repel) * k;
+    pUniforms.uRepel.value = damp.repel;
+    pUniforms.uPointer.value.set(story.pointer.x * halfW, -story.pointer.y * halfH, 0);
+
+    // dimmer where the dots sit behind text
+    const behindText = narrow
+      ? smooth(0.4, 1, st) * (1 - smooth(3.6, 4.2, st)) + smooth(5.4, 6, st)
+      : smooth(5.4, 6, st) * (1 - smooth(6.3, 6.9, st));
+    pUniforms.uAlpha.value = 1 - behindText * (narrow ? 0.55 : 0.45);
 
     // phone target: the HTML phone's rectangle, in world units on the z = 0 plane
-    if (story.phone && damp.morph > 0.6) {
-      const r = story.phone.getBoundingClientRect();
-      phoneRect.cx = ((r.left + r.width / 2) / vw * 2 - 1) * halfW;
-      phoneRect.cy = -((r.top + r.height / 2) / vh * 2 - 1) * halfH;
-      phoneRect.w = (r.width / vw) * 2 * halfW;
-      phoneRect.h = (r.height / vh) * 2 * halfH;
+    if (story.phone && st > 4.4 && st < 5.8) {
+      const rc = story.phone.getBoundingClientRect();
+      phoneRect.cx = ((rc.left + rc.width / 2) / vw * 2 - 1) * halfW;
+      phoneRect.cy = -((rc.top + rc.height / 2) / vh * 2 - 1) * halfH;
+      phoneRect.w = (rc.width / vw) * 2 * halfW;
+      phoneRect.h = (rc.height / vh) * 2 * halfH;
     }
     pUniforms.uPhoneC.value.set(phoneRect.cx, phoneRect.cy, 0);
     pUniforms.uPhoneS.value = [phoneRect.w * 1.04, phoneRect.h * 1.02];
-    if (story.phone) story.phone.style.setProperty('--phone', String(smooth(1.55, 1.95, damp.morph)));
+    if (story.phone) story.phone.style.setProperty('--phone', String(smooth(4.55, 4.95, st)));
 
-    // mark: appears in "What we do", layers separate, one layer lights per service
-    const markIn = smooth(0.0, 0.25, story.what) * (1 - smooth(0.85, 1, story.what)) * (1 - smooth(0, 0.1, story.knock));
-    damp.mark += (markIn - damp.mark) * k;
-    damp.sep += (smooth(0.12, 0.7, story.what) - damp.sep) * k;
-    mark.visible = damp.mark > 0.002;
-    if (mark.visible) {
-      const lit = Math.min(2, Math.floor(smooth(0.1, 0.85, story.what) * 3));
-      if (narrow) mark.position.set(0, 0.2, -3); else mark.position.set(3.3, 0.1, 0);
-      mark.scale.setScalar(narrow ? 1.5 : 1.7);
-      mark.rotation.set(0.35 + damp.sep * 0.45 - damp.py * 0.1, -0.5 + Math.sin(time.value * 0.3) * 0.12 + damp.px * 0.2, 0);
-      layers.forEach((L, i) => {
-        L.g.position.y = MARK_REST_Y[i] + (1 - i) * damp.sep * 0.55;
-        L.g.position.z = (1 - i) * damp.sep * 0.35;
-        L.g.rotation.y = (1 - i) * damp.sep * 0.18;
-        const a = damp.mark * (narrow ? 0.45 : 1) * (i === lit ? 1.25 : 0.65);
-        L.u.uAlpha.value = a;
-        L.eu.uAlpha.value = a * 1.6;
-        L.u.uVeins.value = i === lit ? 1 : 0.3;
-      });
-    }
-
-    // ocean: full in the hero and at the end, dimmer in the middle of the page
-    const oceanT = 1 - 0.25 * smooth(0, 0.6, story.what) - 0.3 * smooth(0.0, 0.5, story.knock) - 0.15 * smooth(0, 1, story.setup) + 0.6 * smooth(0.0, 0.5, story.contact);
-    damp.ocean += (Math.min(1, oceanT) - damp.ocean) * k;
-    oceanMat.uniforms.uOcean.value = damp.ocean;
-    gridMat.uniforms.uAlpha.value = 0.55 * damp.ocean;
-    plMat.uniforms.uLift.value = (window.scrollY || 0) * 0.0025;
+    // soft glow follows the shape; fades while the stream fills the screen
+    const gx = narrow ? 0.5 : 0.5 + (L[0][0] / halfW) * 0.5;
+    const gy = narrow ? 0.3 : 0.5;
+    damp.glowX += (gx - damp.glowX) * k;
+    damp.glowY += (gy - damp.glowY) * k;
+    backMat.uniforms.uGlowPos.value = [damp.glowX, damp.glowY];
+    backMat.uniforms.uGlow.value = 1 - 0.6 * smooth(3.4, 4.2, st) * (1 - smooth(5.2, 6, st));
+    gridMat.uniforms.uAlpha.value = 0.4 + 0.25 * smooth(5.5, 7, st);
+    duMat.uniforms.uLift.value = (window.scrollY || 0) * 0.0025;
 
     renderer.render(scene, camera);
     monitor(deltaMs);
@@ -324,42 +279,3 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   gsap.ticker.add(frame);
   return { stop: () => stop(false) };
 }
-
-/** Points on a phone: bezel outline, screen outline, a sparse screen grid, the camera notch. In a unit-wide box. */
-function phonePoint(i: number): [number, number, number] {
-  const A = 1385 / 640; // screen aspect; the HTML phone has the same ratio
-  const r = Math.random();
-  const rr = (w: number, h: number, rad: number): [number, number] => {
-    // random point on a rounded rectangle outline
-    const straightW = w - 2 * rad, straightH = h - 2 * rad;
-    const per = 2 * (straightW + straightH) + 2 * Math.PI * rad;
-    let d = Math.random() * per;
-    const hw = w / 2, hh = h / 2;
-    if (d < straightW) return [-hw + rad + d, hh];
-    d -= straightW;
-    if (d < straightW) return [-hw + rad + d, -hh];
-    d -= straightW;
-    if (d < straightH) return [hw, -hh + rad + d];
-    d -= straightH;
-    if (d < straightH) return [-hw, -hh + rad + d];
-    d -= straightH;
-    const a = (d / rad);
-    const q = Math.floor(a / (Math.PI / 2));
-    const cx = q === 0 || q === 3 ? hw - rad : -hw + rad;
-    const cy = q < 2 ? hh - rad : -hh + rad;
-    return [cx + Math.cos(a) * rad, cy + Math.sin(a) * rad];
-  };
-  let x: number, y: number, z = 0;
-  if (r < 0.5) { [x, y] = rr(1, A, 0.14); z = (Math.random() - 0.5) * 0.04; }
-  else if (r < 0.62) { [x, y] = rr(0.93, A - 0.07, 0.11); }
-  else if (r < 0.66) { [x, y] = rr(0.3, 0.06, 0.03); y += A / 2 - 0.08; }
-  else {
-    // screen: faint horizontal rows, like lines of chat
-    const row = Math.floor(Math.random() * 26);
-    y = A / 2 - 0.2 - row * ((A - 0.35) / 26);
-    x = -0.38 + Math.random() * (row % 3 === 0 ? 0.5 : 0.76);
-    z = -0.02;
-  }
-  return [x, y / A, z];
-}
-

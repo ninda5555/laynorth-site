@@ -1,22 +1,25 @@
-# Laynorth Studios — "Cyber Whale" redesign
+# Laynorth Studios — "Dot field" redesign
 
 ## Concept
 
 The current laynorthstudios.com, evolved. The page keeps the brand people already know (graphite, mint,
 Montserrat, Inter Tight, pill buttons, hairline rows, the same sections and copy). Behind it, one fixed
-WebGL canvas holds a living ocean: a holographic blue whale made of light, particles and circuit veins,
-glowing mint like bioluminescence. The ocean fades into the `#101114` page so 3D and page read as one piece.
+WebGL canvas holds about 20,000 glowing dots in mint and white. They form one shape per section and
+break apart and rebuild between them. On a mouse, dots move aside around the pointer.
+
+The first version had a holographic whale. Aninda reviewed it on 18 Dec 2026 and asked to drop the whale
+and keep the dot animation (the dots streaming into the phone), so the whole site is now built from dots.
 
 Story, one scene per section:
 
 | # | Section | What the 3D does |
 |---|---------|------------------|
 | 0 | Boot | A 1.2 s terminal line types in the corner HUD (first visit per session only, never over the hero text, skipped with reduced motion). |
-| 1 | Hero | The whale glides through the deep blue ocean, follows the pointer (or phone tilt after a tap) and dives slightly as you scroll. |
-| 2 | What we do | The whale drifts into the dark. The Laynorth mark appears as three extruded glass layers that separate as you scroll: one layer per service row. |
-| 3 | Knocklane | Pinned. The whale breaks into its particles, they fall as data along vertical lines, then rebuild as a phone. The real app screenshots (inbox → calendar → 9 PM summary → daily cash) step on that phone. |
-| 4 | We set it up | The phone dissolves back into the data stream; a mint line draws through the three numbered steps. |
-| 5 | Let's talk | The particles form the whale again and it swims off into the dark. |
+| 1 | Hero | The dots gather from a loose cloud into the Laynorth mark (three layers, the bottom one white as in the logo), which turns with the pointer or phone tilt and lifts away as you scroll. |
+| 2 | What we do | One shape per service row as it lights up: a chat bubble with typing dots, a browser window, a rising bar chart. |
+| 3 | Knocklane | Pinned. The dots fall as data down the screen, then rebuild as a phone. The real app screenshots (inbox → calendar → 9 PM summary → daily cash) step on that phone. |
+| 4 | We set it up | The phone breaks up into a three-strand helix that twists across the page, while a mint line draws through the three numbered steps. |
+| 5 | Let's talk | The dots form a turning globe with two orbits. |
 
 The brief's separate "Readout" counter section was dropped: Aninda's update of 18 Dec asked for the current
 section order and copy, which has no such section.
@@ -36,8 +39,8 @@ Page and UI (exact values from the live site):
 | `--body` | `#c9cbcf` | body text (11.3:1 on `--bg`) |
 | `--muted` | `#9a9a9a` (`--soft`) | muted text and HUD (6.6:1 on `--bg`) |
 
-3D world only (never on buttons or text): ocean `#0B2545` up to whale blue `#1E6FD9`, with mint `#a7f3a0`
-as the glow (particles, scan lines, rim light). The colours live in `src/three/palette.ts`.
+3D world: the same mint and white as the page, on a faint deep-navy glow `#0B2545` behind the dots. The colours
+live in `src/three/palette.ts`. No other colours.
 
 Amber and cyan from the first brief are dropped: mint replaces both (Aninda's update, 18 Dec 2026).
 
@@ -62,25 +65,20 @@ Only the two families the current site already self-hosts (no new family):
      move), or 4 s after load on desktop, then cross-fades over the still frame.
   Measured with Google PageSpeed (lab) on 17 Dec 2026: 100 mobile and 100 desktop for Performance,
   Accessibility, Best Practices and SEO.
-- **The whale is generated in code** (`src/three/whaleGeometry.ts`): a parametric body of revolution with
-  flukes, flippers and a dorsal fin, ~9k triangles, zero download. Higgsfield had 0 credits on 17 Dec 2026, so a
-  generated model was not possible; a procedural mesh is also lighter than any model file and needs no
-  Draco/meshopt decoder (so the CSP needs no `wasm-unsafe-eval`).
-- Swim motion: a vertex-shader body wave (`swim()` in `src/three/glsl.ts`) shared by the mesh, the
-  wireframe and the particles, so they always move together. No rig.
-- Hologram: Fresnel rim (mint) over whale blue, scan lines sweeping along the body, circuit veins from a
-  hashed grid in the body's UV space with pulses travelling along them.
-- Particle morph on the GPU: every particle carries a whale position (`MeshSurfaceSampler`), a data-stream
-  column and a phone position, plus a random delay. One `uMorph` uniform (0 whale, 1 stream, 2 phone) drives it.
-- The particle phone is placed every frame on the HTML phone's on-screen rectangle, so the real screenshots
+- **Every shape is generated in code** (`src/three/shapes.ts`) from a seeded random, so it looks the same on
+  every visit and there is nothing to download. The mark follows `favicon.svg` exactly.
+- Dot morph on the GPU: every dot carries one position per shape (mark, chat, web, ads, phone, helix, globe),
+  plus a random delay. One `uStage` uniform (0 to 7) walks the story; each dot changes shape a little after its
+  neighbours and scatters on the way. The data stream and the helix are computed in the shader.
+- The dot phone is placed every frame on the HTML phone's on-screen rectangle, so the real screenshots
   (crisp HTML images) sit exactly inside the particle outline.
 - Glow is additive blending and soft point sprites instead of a bloom post-pass: same look, no extra full-screen
   passes on phones.
 - Quality tiers, chosen at start and lowered automatically when the frame rate stays under 45 fps for 2 s:
-  - High: ~18k particles, pixel ratio ≤ 2.
-  - Low (≤ 4 cores, ≤ 4 GB, or Save-Data): ~6k particles, pixel ratio ≤ 1.25, fewer plankton.
-  - Static (no WebGL, or reduced motion): no canvas; a still frame of the whale rendered from the same
-    geometry (`public/media/poster-*.webp`) behind the hero, all content visible.
+  - High: 20k dots, pixel ratio ≤ 2.
+  - Low (≤ 4 cores, ≤ 4 GB, or Save-Data): 7k dots, pixel ratio ≤ 1.25, less background dust.
+  - Static (no WebGL, or reduced motion): no canvas; a still frame of the dot mark rendered from the same
+    shapes (`public/media/poster-*.webp`) behind the hero, all content visible.
 - Test switches: `?tier=high|low|static`.
 
 ## Motion rules
