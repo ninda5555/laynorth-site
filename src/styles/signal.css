@@ -18,7 +18,7 @@ h2 i{font-size:1.1em}
 .row{grid-template-columns:1fr;padding:22px 24px;border:1px solid var(--line);border-radius:20px;background:rgb(22 24 28/.66);transition:border-color .5s var(--ease),box-shadow .5s var(--ease)}
 .row::after{display:none}
 .row.lit,.row:hover{border-color:rgb(167 243 160/.42);box-shadow:inset 0 0 0 1px rgb(167 243 160/.08),0 0 48px -16px rgb(167 243 160/.45)}
-[data-spot]::before{inset:0!important;border-radius:inherit!important}
+[data-spot]:not(li)::before,li[data-spot]::after{inset:0!important;border-radius:inherit!important}
 
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:36px}
 .card{position:relative;padding:26px 26px 28px;border:1px solid var(--line);border-radius:22px;background:rgb(22 24 28/.66);transition:border-color .5s var(--ease),box-shadow .5s var(--ease)}
