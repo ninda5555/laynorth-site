@@ -204,17 +204,22 @@ function loadWorld() {
   const canvas = document.querySelector<HTMLCanvasElement>('#world');
   if (!canvas) return;
   import('./three/world')
-    .then(({ startWorld }) => {
-      startWorld(canvas, tier as 'high' | 'low', () => setTier('static'), !!forced);
-      requestAnimationFrame(() => root.classList.add('world-on'));
-    })
+    .then(({ startWorld }) => startWorld(canvas, tier as 'high' | 'low', () => setTier('static'), !!forced))
+    .then(() => requestAnimationFrame(() => { if (tier !== 'static') root.classList.add('world-on'); }))
     .catch((err) => {
       setTier('static');
       if (debug) debugLine(`world failed: ${err?.message ?? err}`);
     });
 }
-const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 1200));
-if (document.readyState === 'complete') idle(loadWorld);
-else addEventListener('load', () => idle(loadWorld), { once: true });
+// The hero shows a still frame of the same scene first; the live 3D takes over on the first
+// scroll, touch, key or pointer move, or a few seconds after the page has loaded.
+let worldStarted = false;
+const startWorldOnce = () => { if (!worldStarted) { worldStarted = true; loadWorld(); } };
+(['pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown', 'scroll'] as const).forEach((e) =>
+  addEventListener(e, startWorldOnce, { once: true, passive: true }));
+const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 500));
+const later = () => setTimeout(() => idle(startWorldOnce), 4000);
+if (document.readyState === 'complete') later();
+else addEventListener('load', later, { once: true });
 
 addEventListener('load', () => ScrollTrigger.refresh(), { once: true });

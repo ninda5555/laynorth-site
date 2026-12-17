@@ -78,9 +78,9 @@ def render(W, H, pz, extra_scale=1.0):
     img += (rng.random((H, W, 1)) - .5) / 255
     return Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
 
-wide = render(1920, 1080, (2.55, -0.25, 0, math.pi + 0.42, -0.04, 0.72))
+wide = render(1920, 1080, (3.05, -1.3, 0, math.pi + 0.42, -0.04, 0.84))
 wide.save(f'{out}/poster-wide.webp', 'WEBP', quality=72, method=6)
-tall = render(900, 1600, (0.5, -1.75, 0, math.pi + 0.35, -0.02, 0.44), 1.6)
+tall = render(900, 1600, (-0.15, -2.25, 0, math.pi + 0.35, -0.02, 0.42), 1.2)
 tall.save(f'{out}/poster-tall.webp', 'WEBP', quality=72, method=6)
 
 # Open Graph 1200x630: whale + mark + wordmark drawn in code

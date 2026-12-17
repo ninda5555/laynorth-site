@@ -36,7 +36,10 @@ const mixPose = (a: Pose, b: Pose, t: number): Pose => ({
   yaw: lerp(a.yaw, b.yaw, t), pitch: lerp(a.pitch, b.pitch, t), s: lerp(a.s, b.s, t), roll: lerp(a.roll, b.roll, t),
 });
 
-export function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'static'>, onFail: () => void, fixedTier = false) {
+const yieldToMain = () => new Promise<void>((r) => setTimeout(r, 0));
+
+/** Builds the scene in small steps so no single task blocks the page for long. */
+export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'static'>, onFail: () => void, fixedTier = false) {
   let level = tier;
   const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
   renderer.setClearColor(palette.bg, 1);
@@ -100,6 +103,7 @@ export function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'stati
   plankton.frustumCulled = false;
   scene.add(plankton);
 
+  await yieldToMain();
   /* ---------- whale ---------- */
   const whale = new Group();
   scene.add(whale);
@@ -120,6 +124,7 @@ export function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'stati
   }));
   whale.add(wire);
 
+  await yieldToMain();
   /* ---------- particles: whale surface, data stream, phone ---------- */
   const N = TIERS.high.particles;
   const pPos = new Float32Array(N * 3);
@@ -152,6 +157,7 @@ export function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'stati
   particles.frustumCulled = false;
   scene.add(particles);
 
+  await yieldToMain();
   /* ---------- the Laynorth mark: three glass layers ---------- */
   const mark = new Group();
   scene.add(mark);
@@ -202,8 +208,8 @@ export function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'stati
   /* ---------- poses ---------- */
   const P = (x: number, y: number, z: number, yaw: number, pitch: number, s: number, roll = -0.25): Pose => ({ x, y, z, yaw, pitch, s, roll });
   const poses = () => narrow
-    ? { hero: P(0.5, -1.75, 0, Math.PI + 0.35, -0.02, 0.44), what: P(-1.2, 1.6, -6, Math.PI + 0.9, 0.1, 0.5), contact: P(0.3, -2.0, 0, Math.PI + 0.3, 0.05, 0.42) }
-    : { hero: P(2.95, -1.3, 0, Math.PI + 0.42, -0.04, 0.72), what: P(-3.4, 0.9, -6, Math.PI + 0.95, 0.12, 0.62), contact: P(2.2, -0.5, 0, Math.PI + 0.32, 0.04, 0.74) };
+    ? { hero: P(-0.15, -2.25, 0, Math.PI + 0.35, -0.02, 0.42), what: P(-1.2, 1.6, -6, Math.PI + 0.9, 0.1, 0.5), contact: P(-0.1, -2.0, 0, Math.PI + 0.3, 0.05, 0.4) }
+    : { hero: P(3.05, -1.3, 0, Math.PI + 0.42, -0.04, 0.84), what: P(-3.4, 0.9, -6, Math.PI + 0.95, 0.12, 0.62), contact: P(2.2, -0.5, 0, Math.PI + 0.32, 0.04, 0.74) };
 
   /* ---------- loop ---------- */
   const damp = { morph: 0, px: 0, py: 0, ocean: 1, mark: 0, sep: 0 };
@@ -312,6 +318,9 @@ export function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'stati
   }
 
   canvas.addEventListener('webglcontextlost', () => stop(true), { once: true });
+  await yieldToMain();
+  // compile every shader before the first frame (in parallel where the GPU driver allows)
+  await renderer.compileAsync(scene, camera);
   gsap.ticker.add(frame);
   return { stop: () => stop(false) };
 }
