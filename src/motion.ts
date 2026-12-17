@@ -88,7 +88,7 @@ const depthEl = document.querySelector('[data-depth]');
 const indexEl = document.querySelector('[data-index]');
 let lastDepth = -1;
 ScrollTrigger.create({
-  start: 0, end: () => ScrollTrigger.maxScroll(window),
+  start: 0, end: 'max',
   onUpdate: (s) => {
     const d = Math.round(s.progress * 1000);
     if (d !== lastDepth && depthEl) { depthEl.textContent = String(d).padStart(4, '0'); lastDepth = d; }
