@@ -136,3 +136,20 @@ What changed, all drawn in code: intro tile and counter, italic accent word, chi
 green light ribbons (one full-screen shader), glass cards for services, steps and the new section, floating
 screenshot cards in Knocklane, the sample workflow card, and the new "Boring in the ways that matter"
 section. The whale stays removed. Copy rules unchanged: facts only, no prices, no numbers we cannot prove.
+
+## Relay pass (added 18 Dec 2026)
+
+Aninda asked for the look and feel of his green reference (a "Relay" site), with his own content. What it does:
+
+- **Aura:** one band of green light fixed behind the whole page (`src/aura.ts`). Each section has a resting place
+  for the band (low on the left in the hero, sweeping down through "Boring in the ways that matter", low again by
+  "Let's talk"). The band glides between them as you scroll. The 3D layer draws it as fine light fibres at the
+  screen's own resolution, so it stays sharp on a 2K screen; the ribbon Flow clip adds a soft moving glow under it
+  and is the whole aura when WebGL is off.
+- **Type:** headlines in Inter Tight 600 with tight tracking instead of Montserrat 700, one italic serif word,
+  small monospace labels in outlined pills (system monospace, no download).
+- **Hero:** a sample Knocklane workflow card (Product preview · Sample data) with a light pulse running along it.
+- **Lime tile:** the intro screen starts lime and shrinks into the logo tile; after Knocklane a small lime tile
+  grows into a full card as you scroll ("Your front desk, always on WhatsApp.") and shrinks back.
+- **Flow clips:** the rain-into-phone clip plays behind the phone in Knocklane before the real app screens fade
+  in; the globe clip sits beside "Let's talk". The dots step back where a clip shows the same thing.

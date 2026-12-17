@@ -78,7 +78,7 @@ export function startAura(reduced: boolean) {
       const ang = (Math.atan2((aura.y1 - aura.y0) * 0.5, asp * 1.25) - aura.rot) * 57.3;
       const mid = (aura.y0 + aura.y1) * 0.5 + aura.bend;
       layer.style.transform = `translate3d(0,${(-mid * 50).toFixed(2)}vh,0) rotate(${(62 - ang).toFixed(2)}deg)`;
-      layer.style.opacity = (aura.i * (0.28 + 0.3 * aura.soft)).toFixed(3);
+      layer.style.opacity = (aura.i * (0.2 + 0.25 * aura.soft)).toFixed(3);
     }
   };
   gsap.ticker.add(tick);
