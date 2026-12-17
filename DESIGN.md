@@ -53,8 +53,15 @@ Only the two families the current site already self-hosts (no new family):
 
 - Vite + vanilla TypeScript, Three.js (`WebGLRenderer`), GSAP + ScrollTrigger + ScrambleText, Lenis.
   No framework: one page, must stay small for mid-range Android phones and deploy as static files.
-- The HTML (hero text, booking button) paints first; Three.js is a dynamic import started when the browser
-  is idle after load.
+- Loading order, so the first screen is instant on a 4G phone:
+  1. HTML, CSS and fonts paint the hero (headline animation is pure CSS). First-load JS is about 2 KB gzip.
+  2. A still frame of the same 3D scene (`public/media/poster-*.webp`) sits behind the hero.
+  3. The motion code (GSAP, ScrollTrigger, Lenis) loads when the browser is idle on desktop, and on the first
+     touch on phones.
+  4. The live 3D (Three.js, about 150 KB gzip) starts on the first real input (touch, wheel, key, pointer
+     move), or 4 s after load on desktop, then cross-fades over the still frame.
+  Measured with Google PageSpeed (lab) on 17 Dec 2026: 100 mobile and 100 desktop for Performance,
+  Accessibility, Best Practices and SEO.
 - **The whale is generated in code** (`src/three/whaleGeometry.ts`): a parametric body of revolution with
   flukes, flippers and a dorsal fin, ~9k triangles, zero download. Higgsfield had 0 credits on 17 Dec 2026, so a
   generated model was not possible; a procedural mesh is also lighter than any model file and needs no
