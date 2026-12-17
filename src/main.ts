@@ -13,7 +13,15 @@ root.classList.add('js');
 if (reduced) root.classList.add('no-motion');
 
 /* ---------- quality tier ---------- */
-const forced = new URLSearchParams(location.search).get('tier');
+const params = new URLSearchParams(location.search);
+const forced = params.get('tier');
+const debug = params.has('debug');
+const debugLine = (t: string) => {
+  const el = document.createElement('p');
+  el.className = 'debug';
+  el.textContent = t;
+  document.body.append(el);
+};
 function detectTier(): Tier {
   if (forced === 'high' || forced === 'low' || forced === 'static') return forced;
   if (reduced) return 'static';
@@ -36,6 +44,11 @@ const setTier = (t: Tier) => {
   if (t === 'static') root.classList.remove('world-on');
 };
 setTier(tier);
+if (debug) {
+  const c = document.createElement('canvas');
+  debugLine(`tier=${tier} webgl2=${!!c.getContext('webgl2')} cores=${navigator.hardwareConcurrency}`);
+  addEventListener('error', (e) => debugLine(`error: ${e.message}`));
+}
 
 /* ---------- smooth scroll on the GSAP ticker ---------- */
 let lenis: Lenis | null = null;
@@ -195,7 +208,10 @@ function loadWorld() {
       startWorld(canvas, tier as 'high' | 'low', () => setTier('static'), !!forced);
       requestAnimationFrame(() => root.classList.add('world-on'));
     })
-    .catch(() => setTier('static'));
+    .catch((err) => {
+      setTier('static');
+      if (debug) debugLine(`world failed: ${err?.message ?? err}`);
+    });
 }
 const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2500 }) : setTimeout(fn, 1200));
 if (document.readyState === 'complete') idle(loadWorld);

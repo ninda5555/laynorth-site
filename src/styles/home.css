@@ -122,3 +122,6 @@ html.lenis,html.lenis body{height:auto}
   .scroll-cue span,.hud [data-ist]::before{animation:none}
   .ring{display:none}
 }
+
+.debug{position:fixed;left:8px;top:72px;z-index:99;margin:0;padding:4px 8px;background:#000;color:var(--mint);font:12px/1.4 IT,monospace}
+.debug~.debug{top:auto;bottom:60px}
