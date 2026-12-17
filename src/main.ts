@@ -78,10 +78,10 @@ function loadWorld() {
     });
 }
 // The hero shows a still frame of the same scene first; the live 3D takes over on the first
-// scroll, touch, key or pointer move, or a few seconds after the page has loaded.
+// touch, wheel, key or pointer move (a real person), or a few seconds after load on desktop.
 let worldStarted = false;
 const startWorldOnce = () => { if (!worldStarted) { worldStarted = true; loadWorld(); } };
-(['pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown', 'scroll'] as const).forEach((e) =>
+(['pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown'] as const).forEach((e) =>
   addEventListener(e, startWorldOnce, { once: true, passive: true }));
 // On phones the live 3D waits for the first touch or scroll, so the first load stays light.
 const later = () => { if (!matchMedia('(pointer: coarse), (max-width: 820px)').matches) setTimeout(() => idle(startWorldOnce), 4000); };
