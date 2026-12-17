@@ -20,6 +20,7 @@ import {
 } from 'three';
 import gsap from 'gsap';
 import { story, stageValue, cardFly, smooth, type Tier } from '../story';
+import { aura } from '../aura';
 import { palette } from './palette';
 import { rng, markPoint, chatPoint, webPoint, adsPoint, phonePoint, wavePoint, globePoint } from './shapes';
 import * as G from './glsl';
@@ -65,7 +66,8 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
     vertexShader: G.backVert, fragmentShader: G.ribbonFrag, transparent: true, depthWrite: false, depthTest: false,
     blending: AdditiveBlending,
     uniforms: {
-      uTime: time, uRibbon: { value: 1 }, uAspect: { value: 1 }, uLift: { value: 0 }, uNarrow: { value: 0 },
+      uTime: time, uRibbon: { value: 1 }, uAspect: { value: 1 }, uRes: { value: [1, 1] as [number, number] },
+      uY0: { value: -1 }, uY1: { value: 0.5 }, uBend: { value: 0.2 }, uWidth: { value: 0.3 }, uRot: { value: 0 }, uSoft: { value: 0 },
       uDeep: { value: palette.deep }, uEm: { value: palette.emerald }, uMint: { value: palette.mint },
       uLime: { value: palette.lime }, uTeal: { value: palette.teal },
     },
@@ -194,7 +196,8 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
     pUniforms.uView.value = [halfW, halfH];
     backMat.uniforms.uAspect.value = camera.aspect;
     ribbonMat.uniforms.uAspect.value = camera.aspect;
-    ribbonMat.uniforms.uNarrow.value = narrow ? 1 : 0;
+    const pr = renderer.getPixelRatio();
+    ribbonMat.uniforms.uRes.value = [w * pr, h * pr];
   }
   function applyTier() {
     const t = TIERS[level];
@@ -232,7 +235,7 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   }
 
   /* ---------- loop ---------- */
-  const damp = { stage: 0, px: 0, py: 0, repel: 0, glowX: 0.72, glowY: 0.48, ribbon: 1 };
+  const damp = { stage: 0, px: 0, py: 0, repel: 0, glowX: 0.72, glowY: 0.48 };
   const intro = gsap.to(pUniforms.uIntro, { value: 1, duration: 1.8, ease: 'expo.out', delay: 0.1 });
   const phoneRect = { cx: 3, cy: 0, w: 1, h: 2.16 };
   let frames = 0, acc = 0, slow = 0, started = performance.now();
@@ -280,11 +283,12 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
     }
     pUniforms.uPhoneC.value.set(phoneRect.cx, phoneRect.cy, 0);
     pUniforms.uPhoneS.value = [phoneRect.w * 1.04, phoneRect.h * 1.02];
-    if (story.phone) story.phone.style.setProperty('--phone', String(smooth(4.55, 4.95, st)));
+    if (story.phone && !document.documentElement.classList.contains('clips-on')) story.phone.style.setProperty('--phone', String(smooth(4.55, 4.95, st)));
 
     // screenshot cards: gather around a glow, then fly past; the inbox card lands on the phone screen
-    cardsGroup.visible = cardsOn;
-    if (cardsOn) {
+    const clipKL = document.documentElement.classList.contains('clips-on');
+    cardsGroup.visible = cardsOn && !clipKL;
+    if (cardsOn && !clipKL) {
       const appear = smooth(0.0, 0.07, story.knock);
       const e = fly * fly * (3 - 2 * fly);
       cards.forEach((c, i) => {
@@ -305,15 +309,21 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
       });
     }
     // the dots step back while the cards fly
-    const cardDim = smooth(0.0, 0.1, story.knock) * (1 - smooth(0.22, 0.34, story.knock));
+    const cardDim = clipKL ? 0 : smooth(0.0, 0.1, story.knock) * (1 - smooth(0.22, 0.34, story.knock));
     pUniforms.uAlpha.value *= 1 - 0.75 * cardDim;
+    // the hero belongs to the aura; with the Flow clips on, the clips show the phone and the globe instead of dots
+    pUniforms.uAlpha.value *= smooth(0.2, 0.65, story.hero);
+    if (clipKL) {
+      pUniforms.uAlpha.value *= 1 - smooth(0.0, 0.08, story.knock) * (1 - smooth(0.9, 1.0, story.knock));
+      pUniforms.uAlpha.value *= 1 - smooth(6.3, 6.8, st);
+    }
 
-    // green light: strong in the hero, again behind the statement section, a glow while the cards fly
-    const ribbonT = Math.max(1 - smooth(0.0, 0.75, story.hero), smooth(0.0, 0.35, story.proof) * (1 - smooth(0.75, 1, story.proof)), cardDim * 0.45);
-    damp.ribbon += (ribbonT - damp.ribbon) * k;
-    ribbonMat.uniforms.uRibbon.value = damp.ribbon * (narrow ? 0.75 : 1);
-    ribbonMat.uniforms.uLift.value = story.proof > 0 ? 0.12 * smooth(0, 1, story.proof) : 0;
-    ribbons.visible = damp.ribbon > 0.003;
+    // the aura: a band of light fibres whose place is set by scroll (src/aura.ts)
+    const ru = ribbonMat.uniforms;
+    ru.uY0.value = aura.y0; ru.uY1.value = aura.y1; ru.uBend.value = aura.bend;
+    ru.uWidth.value = aura.width; ru.uRot.value = aura.rot; ru.uSoft.value = aura.soft;
+    ru.uRibbon.value = aura.on ? aura.i : 0;
+    ribbons.visible = ru.uRibbon.value > 0.003;
 
     // soft glow follows the shape; fades while the stream fills the screen
     const gx = narrow ? 0.5 : 0.5 + (L[0][0] / halfW) * 0.5;

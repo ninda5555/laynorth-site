@@ -1,7 +1,8 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { story, screenIndex } from './story';
+import { story, screenIndex, smooth } from './story';
+import { startAura } from './aura';
 
 /** Scroll story, smooth scroll, reveals, HUD readouts and pointer effects. Loaded after the page is idle. */
 export function initMotion(reduced: boolean) {
@@ -42,12 +43,19 @@ const showScreen = () => {
   shown = i;
 };
 const flowSteps = [...document.querySelectorAll('.flow li')];
+const device = document.querySelector<HTMLElement>('.device');
 const knockUpdate = (s: ScrollTrigger) => {
   story.knock = s.progress;
   showScreen();
   // the sample flow lights up step by step while the phone builds
   const lit = Math.floor(Math.max(0, (s.progress - 0.45) / 0.45) * flowSteps.length + 0.001);
   flowSteps.forEach((li, i) => li.classList.toggle('on', i < lit));
+  // with the Flow clip: the rain builds the clip's phone first, then the real app screens fade in over it
+  if (root.classList.contains('clips-on') && phone && device) {
+    const on = smooth(0.4, 0.55, s.progress);
+    phone.style.setProperty('--phone', on.toFixed(3));
+    device.style.setProperty('--clip', (1 - 0.82 * on).toFixed(3));
+  }
 };
 mm.add('(min-width: 821px)', () => {
   // desktop: pin Knocklane while the dots stream into a phone and the screens step through
@@ -57,6 +65,23 @@ mm.add('(max-width: 820px)', () => {
   // phones: no pinning, the story runs on normal scroll
   ScrollTrigger.create({ trigger: '.device', start: 'top 85%', end: 'bottom 15%', onUpdate: knockUpdate, onRefresh: knockUpdate });
 });
+
+/* ---------- the aura: one band of light behind the page, moved by scroll ---------- */
+startAura(reduced);
+
+/* ---------- the lime tile grows into a card and shrinks back as you scroll ---------- */
+const lime = document.querySelector<HTMLElement>('.lime');
+if (lime && !reduced) {
+  ScrollTrigger.create({
+    trigger: '.lime-sec', start: 'top top', end: 'bottom bottom', scrub: true,
+    onUpdate: (s) => {
+      const p = s.progress;
+      const grow = smooth(0.08, 0.42, p) * (1 - smooth(0.72, 0.96, p));
+      lime.style.setProperty('--grow', grow.toFixed(4));
+      lime.style.setProperty('--txt', smooth(0.7, 1, grow).toFixed(3));
+    },
+  });
+}
 
 /* ---------- section entrances ---------- */
 if (!reduced) {

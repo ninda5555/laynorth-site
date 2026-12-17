@@ -153,32 +153,52 @@ void main(){
 
 /* ---------- green light ribbons: flowing bands that sweep in from the left ---------- */
 export const ribbonFrag = /* glsl */ `
-uniform float uTime; uniform float uRibbon; uniform float uAspect; uniform float uLift; uniform float uNarrow;
+// Aura: a band of fine light fibres drawn at full screen resolution, moved by scroll (see src/aura.ts).
+uniform float uTime; uniform float uRibbon; uniform float uAspect; uniform vec2 uRes;
+uniform float uY0; uniform float uY1; uniform float uBend; uniform float uWidth; uniform float uRot; uniform float uSoft;
 uniform vec3 uDeep; uniform vec3 uEm; uniform vec3 uMint; uniform vec3 uLime; uniform vec3 uTeal;
 varying vec2 vUv;
+float h1(float n){ return fract(sin(n * 12.9898) * 43758.5453); }
 void main(){
   if (uRibbon < 0.003) { gl_FragColor = vec4(0.0); return; }
-  float x = vUv.x;
+  vec2 p = vUv * 2.0 - 1.0; p.x *= uAspect;
+  float cr = cos(uRot), sr = sin(uRot);
+  p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
+  float ax = max(uAspect, 1.0) * 1.25;
+  float s = clamp((p.x + ax) / (2.0 * ax), 0.0, 1.0);
+  float t = uTime * 0.55;
+  float yc = mix(uY0, uY1, smoothstep(0.0, 1.0, s)) + uBend * sin(3.14159 * s) + 0.04 * sin(s * 5.0 + t * 0.7);
+  float v = (p.y - yc) / uWidth;                 // -1..1 across the band
+  float px = 2.0 / uRes.y;                       // one pixel in p units
+  const float N = 34.0;
+  float fi0 = floor((v + 1.0) * 0.5 * N);
   vec3 col = vec3(0.0);
-  for (int i = 0; i < 6; i++) {
-    float fi = float(i);
-    float t = uTime * (0.1 + 0.025 * fi);
-    float rise = mix(mix(0.1, 0.58, smoothstep(0.0, 1.0, x)), mix(0.05, 0.3, x), uNarrow);
-    float y = rise + uLift + (fi - 2.5) * 0.028
-            + 0.07 * sin(x * 3.1 + t * 2.0 + fi * 1.7)
-            + 0.03 * sin(x * 7.3 - t * 2.6 + fi * 0.9);
-    float d = (vUv.y - y) * mix(1.0, 1.4, uNarrow);
-    float w = 0.008 + 0.022 * (0.5 + 0.5 * sin(x * 2.3 + fi * 1.3 + t * 1.5));
+  float soft = uSoft;
+  for (int j = -3; j <= 3; j++) {
+    float i = fi0 + float(j);
+    if (i < 0.0 || i >= N) continue;
+    float r1 = h1(i + 1.3), r2 = h1(i + 7.1), r3 = h1(i + 3.7);
+    float o = -1.0 + 2.0 * (i + 0.5) / N
+            + (1.6 / N) * sin(p.x * (1.2 + 2.0 * r1) + t * (0.6 + r2) + r3 * 6.28)
+            + 0.08 * sin(p.x * 0.7 - t * 0.35 + i * 0.21);
+    float d = (v - o) * uWidth / px;              // distance in pixels
+    float w = mix(0.55 + 1.1 * r2, 5.0 + 6.0 * r2, soft);
     float core = exp(-d * d / (w * w));
-    float halo = exp(-d * d / (w * w * 18.0));
-    float along = smoothstep(-0.05, 0.4, x) * (1.0 - 0.55 * smoothstep(0.75, 1.05, x));
-    vec3 c = mix(uEm, uMint, fract(fi * 0.37 + 0.2));
-    c = mix(c, uTeal, step(4.5, fi) * 0.55);
-    c = mix(c, uLime, core * core * 0.7);
-    float gain = 0.45 + 0.55 * fract(sin(fi * 12.9898) * 43758.5453);
-    col += (c * core * 0.85 + uEm * halo * 0.12) * along * gain;
+    float halo = exp(-d * d / (w * w * 30.0));
+    // bright segments travel along each fibre
+    float seg = 0.25 + 0.75 * pow(0.5 + 0.5 * sin(p.x * (2.0 + 3.0 * r1) - t * (1.4 + 1.2 * r3) + r2 * 9.0), 3.0);
+    float edge = abs(o);
+    vec3 c = mix(uTeal, uEm, smoothstep(-1.0, 0.1, o));
+    c = mix(c, uLime, smoothstep(0.2, 1.0, o) * (0.5 + 0.5 * r1));
+    float gain = (0.35 + 0.65 * r3) * (1.0 - 0.55 * edge * edge) * (1.0 + 0.9 * exp(-o * o * 5.0));
+    col += c * (core * mix(1.7, 0.5, soft) + halo * 0.09) * seg * gain;
   }
-  col += uDeep * 0.35 * exp(-pow((vUv.y - mix(0.3, 0.2, uNarrow) - uLift) * 2.2, 2.0)) * smoothstep(0.0, 0.6, x);
+  float ends = smoothstep(0.0, 0.18, s) * (1.0 - 0.6 * smoothstep(0.8, 1.0, s));
+  col *= ends;
+  // soft body of light around the band
+  col += (uEm * 0.16 + uTeal * 0.05) * exp(-v * v * 1.3) * ends;
+  col += uDeep * 0.35 * exp(-v * v * 0.22);
+  col = 1.0 - exp(-col * 1.25);
   gl_FragColor = vec4(col * uRibbon, 1.0);
 }
 `;

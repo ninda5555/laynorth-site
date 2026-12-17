@@ -67,14 +67,43 @@ if (intro && !reduced && !seen) {
     if (count) count.textContent = String(Math.round(shown)).padStart(3, '0');
     if (shown >= 100 && !done) {
       done = true;
-      intro.classList.add('out');
-      setTimeout(() => intro.remove(), 900);
+      // the lime screen shrinks into the logo tile, then the tile fades into the page
+      intro.classList.add('shrink');
+      setTimeout(() => intro.classList.add('out'), 780);
+      setTimeout(() => intro.remove(), 1350);
       return;
     }
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
 } else intro?.remove();
+
+/* ---------- Flow clips (Aninda's own generated clips): load only near the screen, never on Save-Data ---------- */
+const saveData = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+if (!saveData) {
+  root.classList.add('clips-on');
+  const wake = (v: HTMLVideoElement) => {
+    if (v.dataset.loaded) return;
+    v.dataset.loaded = '1';
+    v.querySelectorAll<HTMLSourceElement>('source[data-src]').forEach((s) => { s.src = s.dataset.src!; });
+    v.preload = 'auto';
+    v.load();
+  };
+  const play = (v: HTMLVideoElement) => { if (!reduced) v.play().catch(() => {}); };
+  const vids = [...document.querySelectorAll<HTMLVideoElement>('video[data-clip]')];
+  const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+    const v = e.target as HTMLVideoElement;
+    if (e.isIntersecting) {
+      wake(v);
+      if (v.loop || !v.dataset.played) { v.dataset.played = '1'; play(v); }
+    } else if (v.loop) v.pause();
+  }), { rootMargin: '160px 0px' });
+  // the aura clip waits until the page has loaded, so the first screen stays light
+  const auraClip = vids.find((v) => v.dataset.clip === 'aura');
+  const startAuraClip = () => idle(() => { if (auraClip) { wake(auraClip); play(auraClip); } });
+  if (document.readyState === 'complete') startAuraClip(); else addEventListener('load', startAuraClip, { once: true });
+  vids.filter((v) => v !== auraClip).forEach((v) => io.observe(v));
+}
 
 /* ---------- IST clock for the HUD (real data only) ---------- */
 const ist = document.querySelector('[data-ist]');
