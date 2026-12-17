@@ -54,10 +54,22 @@ tick();
 setInterval(tick, 15000);
 
 /* ---------- motion loads once the page is idle; the hero animates in pure CSS meanwhile ---------- */
+// Phones load it on the first touch, so the first load costs almost nothing; desktops load it when idle.
+const phone = matchMedia('(pointer: coarse), (max-width: 820px)').matches;
 const motionReady = new Promise<void>((resolve) => {
-  const go = () => idle(() => import('./motion').then((m) => { m.initMotion(reduced); resolve(); }).catch(() => resolve()));
-  if (document.readyState === 'complete') go();
-  else addEventListener('load', go, { once: true });
+  let started = false;
+  const load = () => {
+    if (started) return;
+    started = true;
+    import('./motion').then((m) => { m.initMotion(reduced); resolve(); }).catch(() => resolve());
+  };
+  if (phone) {
+    (['touchstart', 'pointerdown', 'wheel', 'keydown'] as const).forEach((e) => addEventListener(e, load, { once: true, passive: true }));
+  } else {
+    const go = () => idle(load);
+    if (document.readyState === 'complete') go();
+    else addEventListener('load', go, { once: true });
+  }
 });
 
 
@@ -84,7 +96,7 @@ const startWorldOnce = () => { if (!worldStarted) { worldStarted = true; loadWor
 (['pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown'] as const).forEach((e) =>
   addEventListener(e, startWorldOnce, { once: true, passive: true }));
 // On phones the live 3D waits for the first touch or scroll, so the first load stays light.
-const later = () => { if (!matchMedia('(pointer: coarse), (max-width: 820px)').matches) setTimeout(() => idle(startWorldOnce), 4000); };
+const later = () => { if (!phone) setTimeout(() => idle(startWorldOnce), 4000); };
 if (document.readyState === 'complete') later();
 else addEventListener('load', later, { once: true });
 
