@@ -24,11 +24,13 @@
 <link rel="apple-touch-icon" href="/media/icon-512.png">
 <link rel="preload" href="/fonts/mont-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/it.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/is-italic.woff2" as="font" type="font/woff2" crossorigin>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Laynorth Studios","url":"https://laynorthstudios.com/","logo":"https://laynorthstudios.com/media/icon-512.png","telephone":"+91-99031-33664","contactPoint":{"@type":"ContactPoint","telephone":"+91-99031-33664","contactType":"sales","areaServed":"IN","availableLanguage":["English","Bengali","Hindi"]}}</script>
 <script type="module" src="/src/main.ts"></script>
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to content</a>
+<div class="intro" aria-hidden="true" hidden><div class="intro-tile"><svg viewBox="0 0 120 100" fill="none" width="60" height="50"><path d="M12 66 L60 90 L108 66" stroke="#101114" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><path d="M12 48 L60 72 L108 48" stroke="#101114" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 8 L108 31 L60 55 L12 31Z" fill="#101114" stroke="#101114" stroke-width="5" stroke-linejoin="round"/></svg></div><span class="intro-count">000</span></div>
 <canvas id="world" aria-hidden="true"></canvas>
 <div class="atmos" aria-hidden="true"></div>
 
@@ -39,12 +41,12 @@
 
 <div class="hud" aria-hidden="true">
 <div class="hud-l"><span class="boot"></span><span class="hud-row"><span data-ist>IST --:--</span> · Serving Kolkata · West Bengal</span></div>
-<div class="hud-r"><span class="hud-row">Knocklane: coming soon · Sys: online</span><span class="hud-row">Depth <span data-depth>0000</span> m · <span data-index>01</span> / 05</span></div>
+<div class="hud-r"><span class="hud-row">Knocklane: coming soon · Sys: online</span><span class="hud-row">Depth <span data-depth>0000</span> m · <span data-index>01</span> / 06</span></div>
 </div>
 
 <main id="main">
-<section class="hero" id="top" data-scene="1"><div class="wrap">
-<p class="eyebrow">Technology studio for local businesses</p>
+<section class="hero" id="top" data-scene="1"><div class="bigmark" aria-hidden="true">laynorth</div><div class="wrap">
+<p class="eyebrow chip"><span class="dot"></span>Technology studio for local businesses</p>
 <h1><span class="w"><span>We</span></span> <span class="w"><span>build</span></span> <span class="w"><span>the</span></span> <span class="w"><span>tools</span></span> <span class="w"><span>that</span></span> <span class="w"><span>run</span></span> <span class="w"><span>your</span></span> <span class="w"><span><i>business.</i></span></span></h1>
 <p class="lede">Laynorth Studios makes software and AI for appointment businesses: studios, salons and gyms that run everything from a phone.</p>
 <div class="cta"><a class="btn" data-magnetic href="https://wa.me/919903133664?text=Hi%20Laynorth%20Studios%2C%20I%20would%20like%20to%20book%20a%20meeting.">Book a meeting on WhatsApp</a><a class="btn ghost" href="#knocklane">See Knocklane</a></div>
@@ -63,7 +65,7 @@
 <section id="knocklane" class="product" data-scene="3"><div class="pin"><div class="wrap"><div class="grid">
 <div class="copy">
 <span class="tag">Our product · Coming soon</span>
-<h2>Knocklane. Your front desk never sleeps.</h2>
+<h2>Knocklane. Your front desk never <i>sleeps.</i></h2>
 <p class="sub">Knocklane answers every customer on WhatsApp, books the right slot, asks for the deposit, sends the reminders and tells the owner at 9 PM what came in.</p>
 <ul class="feat">
 <li>Replies 24×7 in English, Bengali and Hindi, and mixes of them. Understands voice notes and photos.</li>
@@ -81,11 +83,21 @@
 <img src="/img/en-02-chat-summary.webp" alt="Knocklane chat summary with sample data" width="640" height="1385" loading="lazy" decoding="async">
 <img src="/img/en-10-daily-cash.webp" alt="Knocklane daily cash screen with sample data" width="640" height="1385" loading="lazy" decoding="async">
 </div>
+<div class="flow" aria-label="Sample Knocklane flow"><p class="flow-head"><span class="dot"></span>Sample flow</p><ol>
+<li>New WhatsApp message</li><li>Pick the slot</li><li>Ask UPI deposit</li><li>Send reminders</li><li>9 PM summary</li>
+</ol></div>
 <figcaption class="note"><span class="screen-name">Inbox</span> · Product preview · Sample data</figcaption>
 </figure>
 </div></div></div></section>
 
-<section id="setup" data-scene="4"><div class="wrap">
+<section id="proof" data-scene="4"><div class="wrap">
+<h2 data-r><i>Boring</i> in the ways that matter.</h2>
+<div class="pair">
+<div class="card" data-r data-spot><p class="label" aria-hidden="true">&gt;&gt; always on</p><h3>Replies 24×7, in 3 languages</h3><p>English, Bengali and Hindi, and mixes of them. Voice notes and photos too.</p></div>
+<div class="card" data-r data-spot><p class="label" aria-hidden="true">&gt;&gt; your call</p><h3>You stay in control of every chat</h3><p>See every chat and take over any of them, any time.</p></div>
+</div></div></section>
+
+<section id="setup" data-scene="5"><div class="wrap">
 <h2 data-r data-decrypt>We set it up for you.</h2>
 <p class="sub" data-r>No technical work for the business owner.</p>
 <div class="steps-wrap">
@@ -98,8 +110,9 @@
 </div>
 </div></section>
 
-<section id="contact" data-scene="5"><div class="wrap contact">
-<h2 data-r data-decrypt>Let's talk.</h2>
+<section id="contact" data-scene="6"><div class="wrap contact">
+<p class="label" data-r>&gt;&gt; let's talk</p>
+<h2 data-r>Let's make your business <i>run.</i></h2>
 <p class="sub" data-r>Call or WhatsApp to book a meeting.</p>
 <a class="big" data-r href="https://wa.me/919903133664?text=Hi%20Laynorth%20Studios%2C%20I%20would%20like%20to%20book%20a%20meeting.">+91 99031 33664</a>
 <div class="cta" data-r><a class="btn" data-magnetic href="https://wa.me/919903133664?text=Hi%20Laynorth%20Studios%2C%20I%20would%20like%20to%20book%20a%20meeting.">Book a meeting on WhatsApp</a><a class="btn ghost" href="tel:+919903133664">Call +91 99031 33664</a></div>

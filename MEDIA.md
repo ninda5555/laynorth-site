@@ -4,7 +4,8 @@ No stock footage, stock photos or camera footage is used anywhere on the site.
 
 | Asset | How it was made | Credits spent |
 |-------|-----------------|---------------|
-| Live 3D dots (Laynorth mark, service icons, data stream, phone, helix, globe) | Generated in code at runtime (`src/three/`) | 0 |
+| Live 3D dots (Laynorth mark, service icons, data stream, phone, helix, globe) and green light ribbons | Generated in code at runtime (`src/three/`) | 0 |
+| Floating screenshot cards in Knocklane | The same `public/img/*.webp` screenshots, drawn on 3D planes | 0 |
 | `public/media/poster-wide.webp`, `poster-tall.webp` | Still frames rendered from the same dot shapes by `scripts/render_stills.py` | 0 |
 | `public/media/og.jpg` (1200×630) | Same renderer, plus the wordmark drawn in code with Montserrat 700 | 0 |
 | `public/media/icon-512.png` | The logo mark drawn in code | 0 |

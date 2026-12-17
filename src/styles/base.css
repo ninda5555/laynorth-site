@@ -16,6 +16,8 @@
 @font-face{font-family:IT;src:url(/fonts/it.woff2) format("woff2");font-weight:300 800;font-display:optional}
 @font-face{font-family:Mont;src:url(/fonts/mont-500.woff2) format("woff2");font-weight:500;font-display:optional}
 @font-face{font-family:Mont;src:url(/fonts/mont-700.woff2) format("woff2");font-weight:700;font-display:optional}
+/* the one serif: single accent words in headlines (Instrument Serif Italic, SIL OFL 1.1) */
+@font-face{font-family:ISerif;src:url(/fonts/is-italic.woff2) format("woff2");font-weight:400;font-style:italic;font-display:optional}
 
 *{box-sizing:border-box;margin:0}
 html{-webkit-text-size-adjust:100%;background:var(--bg)}

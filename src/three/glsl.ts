@@ -150,3 +150,57 @@ void main(){
   gl_FragColor = vec4(uColor, a);
 }
 `;
+
+/* ---------- green light ribbons: flowing bands that sweep in from the left ---------- */
+export const ribbonFrag = /* glsl */ `
+uniform float uTime; uniform float uRibbon; uniform float uAspect; uniform float uLift; uniform float uNarrow;
+uniform vec3 uDeep; uniform vec3 uEm; uniform vec3 uMint; uniform vec3 uLime; uniform vec3 uTeal;
+varying vec2 vUv;
+void main(){
+  if (uRibbon < 0.003) { gl_FragColor = vec4(0.0); return; }
+  float x = vUv.x;
+  vec3 col = vec3(0.0);
+  for (int i = 0; i < 6; i++) {
+    float fi = float(i);
+    float t = uTime * (0.1 + 0.025 * fi);
+    float rise = mix(mix(0.1, 0.58, smoothstep(0.0, 1.0, x)), mix(0.05, 0.3, x), uNarrow);
+    float y = rise + uLift + (fi - 2.5) * 0.028
+            + 0.07 * sin(x * 3.1 + t * 2.0 + fi * 1.7)
+            + 0.03 * sin(x * 7.3 - t * 2.6 + fi * 0.9);
+    float d = (vUv.y - y) * mix(1.0, 1.4, uNarrow);
+    float w = 0.008 + 0.022 * (0.5 + 0.5 * sin(x * 2.3 + fi * 1.3 + t * 1.5));
+    float core = exp(-d * d / (w * w));
+    float halo = exp(-d * d / (w * w * 18.0));
+    float along = smoothstep(-0.05, 0.4, x) * (1.0 - 0.55 * smoothstep(0.75, 1.05, x));
+    vec3 c = mix(uEm, uMint, fract(fi * 0.37 + 0.2));
+    c = mix(c, uTeal, step(4.5, fi) * 0.55);
+    c = mix(c, uLime, core * core * 0.7);
+    float gain = 0.45 + 0.55 * fract(sin(fi * 12.9898) * 43758.5453);
+    col += (c * core * 0.85 + uEm * halo * 0.12) * along * gain;
+  }
+  col += uDeep * 0.35 * exp(-pow((vUv.y - mix(0.3, 0.2, uNarrow) - uLift) * 2.2, 2.0)) * smoothstep(0.0, 0.6, x);
+  gl_FragColor = vec4(col * uRibbon, 1.0);
+}
+`;
+
+/* ---------- app screenshot cards: rounded glass with a mint rim ---------- */
+export const cardVert = /* glsl */ `
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+export const cardFrag = /* glsl */ `
+uniform sampler2D uMap; uniform float uAlpha; uniform float uReady; uniform vec3 uMint; uniform vec2 uSize;
+varying vec2 vUv;
+void main(){
+  vec2 q = (vUv - 0.5) * uSize;
+  float r = 0.075 * uSize.x;
+  vec2 e = abs(q) - (uSize * 0.5 - r);
+  float sd = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - r;
+  float inside = smoothstep(0.006, -0.006, sd);
+  float rim = smoothstep(0.03, 0.0, abs(sd + 0.012));
+  vec3 tex = texture2D(uMap, vUv).rgb;
+  vec3 col = mix(vec3(0.06, 0.07, 0.08), tex, uReady) * 0.92 + uMint * rim * 0.9;
+  float a = (inside * 0.96 + rim * 0.5) * uAlpha;
+  gl_FragColor = vec4(col, a);
+}
+`;

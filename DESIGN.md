@@ -1,4 +1,4 @@
-# Laynorth Studios — "Dot field" redesign
+# Laynorth Studios — "Green Signal" redesign
 
 ## Concept
 
@@ -14,12 +14,13 @@ Story, one scene per section:
 
 | # | Section | What the 3D does |
 |---|---------|------------------|
-| 0 | Boot | A 1.2 s terminal line types in the corner HUD (first visit per session only, never over the hero text, skipped with reduced motion). |
-| 1 | Hero | The dots gather from a loose cloud into the Laynorth mark (three layers, the bottom one white as in the logo), which turns with the pointer or phone tilt and lifts away as you scroll. |
+| 0 | Intro | First visit per session only: a mint logo tile and a 000 to 100 counter that follows real loading, then the tile zooms through into the page (about 1 s, skipped with reduced motion). A terminal line types in the corner HUD. |
+| 1 | Hero | A chip with a live dot, the italic accent word, a faint outline "laynorth" wordmark behind, and flowing green light ribbons. The dots gather into the Laynorth mark, which turns with the pointer or phone tilt and lifts away as you scroll. |
 | 2 | What we do | One shape per service row as it lights up: a chat bubble with typing dots, a browser window, a rising bar chart. |
-| 3 | Knocklane | Pinned. The dots fall as data down the screen, then rebuild as a phone. The real app screenshots (inbox → calendar → 9 PM summary → daily cash) step on that phone. |
-| 4 | We set it up | The phone breaks up into a three-strand helix that twists across the page, while a mint line draws through the three numbered steps. |
-| 5 | Let's talk | The dots form a turning globe with two orbits. |
+| 3 | Knocklane | Pinned. The four real app screenshots float in as glass cards; the inbox card flies onto the phone while the others fly past. The dots fall as data, then rebuild as the phone, and the screenshots step on it. A "Product preview · Sample data" workflow card lights up step by step beside it. |
+| 4 | Boring in the ways that matter | Two glass cards (always on, your call). The dots twist into a helix and the green ribbons rise behind. |
+| 5 | We set it up | The three numbered steps as glass cards, with a mint line drawn through them. |
+| 6 | Let's talk | The dots form a turning globe with two orbits, over the interactive dot grid. |
 
 The brief's separate "Readout" counter section was dropped: Aninda's update of 18 Dec asked for the current
 section order and copy, which has no such section.
@@ -39,14 +40,15 @@ Page and UI (exact values from the live site):
 | `--body` | `#c9cbcf` | body text (11.3:1 on `--bg`) |
 | `--muted` | `#9a9a9a` (`--soft`) | muted text and HUD (6.6:1 on `--bg`) |
 
-3D world: the same mint and white as the page, on a faint deep-navy glow `#0B2545` behind the dots. The colours
-live in `src/three/palette.ts`. No other colours.
+3D world: the same mint and white as the page, plus a green family used only in light (ribbons and glows):
+deep green `#0f3d2e`, emerald `#34d399`, lime highlight `#e6ffb3`, teal `#2dd4bf`. The colours live in
+`src/three/palette.ts`. Text and buttons stay on the site palette above.
 
 Amber and cyan from the first brief are dropped: mint replaces both (Aninda's update, 18 Dec 2026).
 
 ## Type
 
-Only the two families the current site already self-hosts (no new family):
+The two families the current site already self-hosts, plus one accent face the Green Signal brief asked for:
 
 - Montserrat 700 and 500 (`public/fonts/mont-*.woff2`): headings, logo wordmark.
 - Inter Tight variable (`public/fonts/it.woff2`): body. HUD and labels use Inter Tight uppercase, wide
@@ -126,3 +128,11 @@ free React Bits pieces are used, ported to plain TypeScript and CSS (the site ha
   every click or tap.
 
 All of them load after the page is ready and are skipped with reduced motion. Licence: `THIRD_PARTY_NOTICES.md`.
+
+## Green Signal (added 18 Dec 2026)
+
+Aninda sent a merged brief from five reference sites with the GetLayers green template as the priority.
+What changed, all drawn in code: intro tile and counter, italic accent word, chip eyebrow, outline wordmark,
+green light ribbons (one full-screen shader), glass cards for services, steps and the new section, floating
+screenshot cards in Knocklane, the sample workflow card, and the new "Boring in the ways that matter"
+section. The whale stays removed. Copy rules unchanged: facts only, no prices, no numbers we cannot prove.

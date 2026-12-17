@@ -13,12 +13,18 @@ import {
   Vector4,
   WebGLRenderer,
   MathUtils,
+  Group,
+  PlaneGeometry,
+  TextureLoader,
+  NormalBlending,
 } from 'three';
 import gsap from 'gsap';
-import { story, stageValue, smooth, type Tier } from '../story';
+import { story, stageValue, cardFly, smooth, type Tier } from '../story';
 import { palette } from './palette';
 import { rng, markPoint, chatPoint, webPoint, adsPoint, phonePoint, wavePoint, globePoint } from './shapes';
 import * as G from './glsl';
+
+const lerp = MathUtils.lerp;
 
 const TIERS = {
   high: { particles: 20000, dust: 2400, dpr: 2 },
@@ -53,6 +59,21 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   back.frustumCulled = false;
   back.renderOrder = -10;
   scene.add(back);
+
+  /* ---------- green light ribbons ---------- */
+  const ribbonMat = new ShaderMaterial({
+    vertexShader: G.backVert, fragmentShader: G.ribbonFrag, transparent: true, depthWrite: false, depthTest: false,
+    blending: AdditiveBlending,
+    uniforms: {
+      uTime: time, uRibbon: { value: 1 }, uAspect: { value: 1 }, uLift: { value: 0 }, uNarrow: { value: 0 },
+      uDeep: { value: palette.deep }, uEm: { value: palette.emerald }, uMint: { value: palette.mint },
+      uLime: { value: palette.lime }, uTeal: { value: palette.teal },
+    },
+  });
+  const ribbons = new Mesh(tri, ribbonMat);
+  ribbons.frustumCulled = false;
+  ribbons.renderOrder = -9;
+  scene.add(ribbons);
 
   /* ---------- grid far below ---------- */
   const gridPts: number[] = [];
@@ -134,6 +155,29 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   dots.frustumCulled = false;
   scene.add(dots);
 
+  /* ---------- Knocklane: the four app screenshots as floating cards ---------- */
+  const A = 1385 / 640;
+  const cardGeo = new PlaneGeometry(1, A);
+  const loader = new TextureLoader();
+  const shots = ['/img/en-01-inbox.webp', '/img/en-05-calendar.webp', '/img/en-02-chat-summary.webp', '/img/en-10-daily-cash.webp'];
+  // gathered positions (x, y, z, yaw, roll, scale): a loose cloud in depth around a glow
+  const cardHome = [
+    [-1.5, 0.35, -3.2, 0.38, -0.05, 1.15],
+    [2.3, 0.95, -5.6, -0.42, 0.04, 1.2],
+    [-2.9, -1.0, -7.2, 0.5, 0.06, 1.25],
+    [1.15, -1.35, -2.4, -0.28, -0.03, 1.0],
+  ];
+  const cardsGroup = new Group();
+  scene.add(cardsGroup);
+  const cards = shots.map((src, i) => {
+    const u = { uMap: { value: loader.load(src, () => { u.uReady.value = 1; }) }, uAlpha: { value: 0 }, uReady: { value: 0 }, uMint: { value: palette.mint }, uSize: { value: [1, A] as [number, number] } };
+    const m = new Mesh(cardGeo, new ShaderMaterial({ vertexShader: G.cardVert, fragmentShader: G.cardFrag, uniforms: u, transparent: true, depthWrite: false, blending: NormalBlending }));
+    m.renderOrder = 5 + i;
+    cardsGroup.add(m);
+    return { m, u, h: cardHome[i] };
+  });
+  cardsGroup.visible = false;
+
   /* ---------- sizing and tiers ---------- */
   let vw = 0, vh = 0, halfH = 1, halfW = 1, narrow = false;
   function resize() {
@@ -149,6 +193,8 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
     halfW = halfH * camera.aspect;
     pUniforms.uView.value = [halfW, halfH];
     backMat.uniforms.uAspect.value = camera.aspect;
+    ribbonMat.uniforms.uAspect.value = camera.aspect;
+    ribbonMat.uniforms.uNarrow.value = narrow ? 1 : 0;
   }
   function applyTier() {
     const t = TIERS[level];
@@ -186,7 +232,7 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   }
 
   /* ---------- loop ---------- */
-  const damp = { stage: 0, px: 0, py: 0, repel: 0, glowX: 0.72, glowY: 0.48 };
+  const damp = { stage: 0, px: 0, py: 0, repel: 0, glowX: 0.72, glowY: 0.48, ribbon: 1 };
   const intro = gsap.to(pUniforms.uIntro, { value: 1, duration: 1.8, ease: 'expo.out', delay: 0.1 });
   const phoneRect = { cx: 3, cy: 0, w: 1, h: 2.16 };
   let frames = 0, acc = 0, slow = 0, started = performance.now();
@@ -223,7 +269,9 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
     pUniforms.uAlpha.value = 1 - behindText * (narrow ? 0.55 : 0.45);
 
     // phone target: the HTML phone's rectangle, in world units on the z = 0 plane
-    if (story.phone && st > 4.4 && st < 5.8) {
+    const fly = cardFly();
+    const cardsOn = story.knock > 0.001 && story.knock < 0.8;
+    if (story.phone && ((st > 4.4 && st < 5.8) || cardsOn)) {
       const rc = story.phone.getBoundingClientRect();
       phoneRect.cx = ((rc.left + rc.width / 2) / vw * 2 - 1) * halfW;
       phoneRect.cy = -((rc.top + rc.height / 2) / vh * 2 - 1) * halfH;
@@ -233,6 +281,39 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
     pUniforms.uPhoneC.value.set(phoneRect.cx, phoneRect.cy, 0);
     pUniforms.uPhoneS.value = [phoneRect.w * 1.04, phoneRect.h * 1.02];
     if (story.phone) story.phone.style.setProperty('--phone', String(smooth(4.55, 4.95, st)));
+
+    // screenshot cards: gather around a glow, then fly past; the inbox card lands on the phone screen
+    cardsGroup.visible = cardsOn;
+    if (cardsOn) {
+      const appear = smooth(0.0, 0.07, story.knock);
+      const e = fly * fly * (3 - 2 * fly);
+      cards.forEach((c, i) => {
+        const [hx, hy, hz, yaw, roll, sc] = c.h;
+        const drift = Math.sin(time.value * 0.6 + i * 1.7) * 0.08;
+        if (i === 0) {
+          c.m.position.set(lerp(hx, phoneRect.cx, e), lerp(hy + drift, phoneRect.cy, e), lerp(hz, 0.02, e));
+          c.m.rotation.set(0, lerp(yaw, 0, e), lerp(roll, 0, e));
+          c.m.scale.set(lerp(sc, phoneRect.w * 0.935, e), lerp(sc, phoneRect.h * 0.955 / A, e), 1);
+          c.u.uAlpha.value = appear * (1 - smooth(0.6, 0.7, story.knock));
+        } else {
+          const z = hz + e * 13;
+          c.m.position.set(hx * (1 + e * 1.2), hy * (1 + e * 0.8) + drift, z);
+          c.m.rotation.set(0, yaw * (1 + e), roll);
+          c.m.scale.setScalar(sc);
+          c.u.uAlpha.value = appear * (1 - smooth(5, 8.5, z));
+        }
+      });
+    }
+    // the dots step back while the cards fly
+    const cardDim = smooth(0.0, 0.1, story.knock) * (1 - smooth(0.22, 0.34, story.knock));
+    pUniforms.uAlpha.value *= 1 - 0.75 * cardDim;
+
+    // green light: strong in the hero, again behind the statement section, a glow while the cards fly
+    const ribbonT = Math.max(1 - smooth(0.0, 0.75, story.hero), smooth(0.0, 0.35, story.proof) * (1 - smooth(0.75, 1, story.proof)), cardDim * 0.45);
+    damp.ribbon += (ribbonT - damp.ribbon) * k;
+    ribbonMat.uniforms.uRibbon.value = damp.ribbon * (narrow ? 0.75 : 1);
+    ribbonMat.uniforms.uLift.value = story.proof > 0 ? 0.12 * smooth(0, 1, story.proof) : 0;
+    ribbons.visible = damp.ribbon > 0.003;
 
     // soft glow follows the shape; fades while the stream fills the screen
     const gx = narrow ? 0.5 : 0.5 + (L[0][0] / halfW) * 0.5;

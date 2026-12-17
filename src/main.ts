@@ -46,6 +46,36 @@ setTier(tier);
 if (debug) addEventListener('error', (e) => debugLine(`error: ${e.message}`));
 const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 2000 }) : setTimeout(fn, 500));
 
+/* ---------- intro: a loading counter, then the logo tile opens into the page (first visit per session) ---------- */
+const intro = document.querySelector<HTMLElement>('.intro');
+let seen = true;
+try { seen = !!sessionStorage.getItem('ln-intro'); sessionStorage.setItem('ln-intro', '1'); } catch { /* private mode */ }
+if (intro && !reduced && !seen) {
+  intro.hidden = false;
+  const count = intro.querySelector('.intro-count');
+  const t0 = performance.now();
+  let target = 35, shown = 0, done = false;
+  // the counter follows real loading: fonts, then the whole page
+  document.fonts?.ready.then(() => { target = Math.max(target, 80); });
+  const full = () => { target = 100; };
+  if (document.readyState === 'complete') full(); else addEventListener('load', full, { once: true });
+  const step = (now: number) => {
+    // never hold the page longer than 1.1 s
+    if (now - t0 > 1100) target = 100;
+    shown += (target - shown) * 0.18 + (target > shown ? 0.6 : 0);
+    if (shown > target) shown = target;
+    if (count) count.textContent = String(Math.round(shown)).padStart(3, '0');
+    if (shown >= 100 && !done) {
+      done = true;
+      intro.classList.add('out');
+      setTimeout(() => intro.remove(), 900);
+      return;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+} else intro?.remove();
+
 /* ---------- IST clock for the HUD (real data only) ---------- */
 const ist = document.querySelector('[data-ist]');
 const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: false });

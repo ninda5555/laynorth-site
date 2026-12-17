@@ -23,6 +23,7 @@ const track = (trigger: string, key: keyof typeof story, start: string, end: str
 
 track('.hero', 'hero', 'top top', 'bottom top');
 track('#what', 'what', 'top 75%', 'bottom 25%');
+track('#proof', 'proof', 'top 80%', 'bottom 30%');
 track('#setup', 'setup', 'top 80%', 'bottom 45%');
 track('#contact', 'contact', 'top 85%', () => ScrollTrigger.maxScroll(window));
 
@@ -40,13 +41,17 @@ const showScreen = () => {
   if (screenName) screenName.textContent = names[i];
   shown = i;
 };
+const flowSteps = [...document.querySelectorAll('.flow li')];
 const knockUpdate = (s: ScrollTrigger) => {
   story.knock = s.progress;
   showScreen();
+  // the sample flow lights up step by step while the phone builds
+  const lit = Math.floor(Math.max(0, (s.progress - 0.45) / 0.45) * flowSteps.length + 0.001);
+  flowSteps.forEach((li, i) => li.classList.toggle('on', i < lit));
 };
 mm.add('(min-width: 821px)', () => {
   // desktop: pin Knocklane while the dots stream into a phone and the screens step through
-  ScrollTrigger.create({ trigger: '#knocklane', pin: '#knocklane .pin', start: 'top top', end: '+=220%', anticipatePin: 1, onUpdate: knockUpdate, onRefresh: knockUpdate });
+  ScrollTrigger.create({ trigger: '#knocklane', pin: '#knocklane .pin', start: 'top top', end: '+=260%', anticipatePin: 1, onUpdate: knockUpdate, onRefresh: knockUpdate });
 });
 mm.add('(max-width: 820px)', () => {
   // phones: no pinning, the story runs on normal scroll
