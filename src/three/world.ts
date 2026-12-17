@@ -36,7 +36,7 @@ const mixPose = (a: Pose, b: Pose, t: number): Pose => ({
   yaw: lerp(a.yaw, b.yaw, t), pitch: lerp(a.pitch, b.pitch, t), s: lerp(a.s, b.s, t), roll: lerp(a.roll, b.roll, t),
 });
 
-export function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'static'>, onFail: () => void) {
+export function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'static'>, onFail: () => void, fixedTier = false) {
   let level = tier;
   const renderer = new WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
   renderer.setClearColor(palette.bg, 1);
@@ -287,15 +287,16 @@ export function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'stati
     monitor(deltaMs);
   }
 
-  /* ---------- frame-rate guard: lower the tier if it stays under 45 fps for 2 s ---------- */
+  /* ---------- frame-rate guard ---------- */
   function monitor(deltaMs: number) {
-    if (performance.now() - started < 2500) return;
+    if (fixedTier || performance.now() - started < 2500) return;
     frames++; acc += deltaMs;
     if (acc < 500) return;
     const fps = (frames * 1000) / acc;
     frames = 0; acc = 0;
-    slow = fps < 45 ? slow + 1 : 0;
-    if (slow >= 4) {
+    // high -> low under 45 fps for 2 s; low -> still frame only under 24 fps for 3 s (30 fps on a phone is fine)
+    slow = fps < (level === 'high' ? 45 : 24) ? slow + 1 : 0;
+    if (slow >= (level === 'high' ? 4 : 6)) {
       slow = 0; started = performance.now();
       if (level === 'high') { level = 'low'; applyTier(); document.documentElement.dataset.tier = 'low'; }
       else stop(true);

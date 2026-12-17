@@ -13,8 +13,8 @@ root.classList.add('js');
 if (reduced) root.classList.add('no-motion');
 
 /* ---------- quality tier ---------- */
+const forced = new URLSearchParams(location.search).get('tier');
 function detectTier(): Tier {
-  const forced = new URLSearchParams(location.search).get('tier');
   if (forced === 'high' || forced === 'low' || forced === 'static') return forced;
   if (reduced) return 'static';
   try {
@@ -192,7 +192,7 @@ function loadWorld() {
   if (!canvas) return;
   import('./three/world')
     .then(({ startWorld }) => {
-      startWorld(canvas, tier as 'high' | 'low', () => setTier('static'));
+      startWorld(canvas, tier as 'high' | 'low', () => setTier('static'), !!forced);
       requestAnimationFrame(() => root.classList.add('world-on'));
     })
     .catch(() => setTier('static'));
