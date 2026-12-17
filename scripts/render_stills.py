@@ -1,4 +1,4 @@
-"""Renders the still frames (static-tier posters, Open Graph image, icon, grain) from the code-generated whale.
+"""Renders the still frames (static-tier posters, Open Graph image, icon) from the code-generated whale.
 Usage: python3 scripts/render_stills.py /tmp/whale.json public/media
 No stock or camera footage: every pixel is computed here from the same geometry the live site renders."""
 import json, math, sys, io
@@ -107,7 +107,4 @@ og.save(f'{out}/og.jpg', 'JPEG', quality=84, optimize=True, progressive=True)
 icon = Image.new('RGB', (512, 512), (16, 17, 20)); mark(ImageDraw.Draw(icon), 76, 90, 3.0)
 icon.save(f'{out}/icon-512.png', optimize=True)
 
-# film grain tile
-g = (np.random.default_rng(3).random((160, 160)) * 255).astype(np.uint8)
-Image.fromarray(g, 'L').save(f'{out}/grain.png', optimize=True)
 print('done')

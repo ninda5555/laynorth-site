@@ -203,7 +203,7 @@ export function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 'stati
   const P = (x: number, y: number, z: number, yaw: number, pitch: number, s: number, roll = -0.25): Pose => ({ x, y, z, yaw, pitch, s, roll });
   const poses = () => narrow
     ? { hero: P(0.5, -1.75, 0, Math.PI + 0.35, -0.02, 0.44), what: P(-1.2, 1.6, -6, Math.PI + 0.9, 0.1, 0.5), contact: P(0.3, -2.0, 0, Math.PI + 0.3, 0.05, 0.42) }
-    : { hero: P(2.55, -0.25, 0, Math.PI + 0.42, -0.04, 0.72), what: P(-3.4, 0.9, -6, Math.PI + 0.95, 0.12, 0.62), contact: P(2.2, -0.5, 0, Math.PI + 0.32, 0.04, 0.74) };
+    : { hero: P(2.95, -1.3, 0, Math.PI + 0.42, -0.04, 0.72), what: P(-3.4, 0.9, -6, Math.PI + 0.95, 0.12, 0.62), contact: P(2.2, -0.5, 0, Math.PI + 0.32, 0.04, 0.74) };
 
   /* ---------- loop ---------- */
   const damp = { morph: 0, px: 0, py: 0, ocean: 1, mark: 0, sep: 0 };

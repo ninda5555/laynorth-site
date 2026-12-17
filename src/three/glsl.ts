@@ -54,7 +54,7 @@ void main(){
   float pulse = smoothstep(0.86, 1.0, fract(vUv.x * 2.5 - uTime * 0.35 + hash12(vec2(cell.y, 7.0))));
   float veins = (hl + vl + node) * (0.35 + pulse) * uVeins;
   vec3 col = mix(uDeep, uBody, 0.35 + fres * 0.65) * (0.25 + fres);
-  col += uGlow * (fres * fres * 0.9 + veins * 0.55 + sweep * 0.35 + scan * fres);
+  col += uGlow * (fres * fres * 1.3 + veins * 0.6 + sweep * 0.4 + scan * fres);
   float a = (0.07 + fres * 0.7 + veins * 0.3 + sweep * 0.12) * uAlpha;
   gl_FragColor = vec4(col, a);
 }
@@ -114,7 +114,7 @@ void main(){
   gl_Position = projectionMatrix * mv;
   float size = uSize * (0.55 + aRand.w * 0.9) * mix(1.0, 0.75, t2);
   gl_PointSize = size * uPR * (10.0 / -mv.z);
-  vec3 whaleCol = mix(uBody, uGlow, step(0.72, aRand.y));
+  vec3 whaleCol = mix(uBody, uGlow, step(0.62, aRand.y));
   vColor = mix(whaleCol, uGlow, max(t1 * 0.85, t2));
   float streamFade = smoothstep(0.0, 0.12, fall) * smoothstep(1.0, 0.88, fall);
   float edge = mix(1.0, streamFade, t1 * (1.0 - t2));
@@ -173,12 +173,14 @@ void main(){
   rays = pow(rays, 2.5) * smoothstep(1.6, 0.1, length(q));
   col += uBody * rays * 0.16;
   // glow behind the whale's usual position
-  col += uBody * 0.08 * smoothstep(0.9, 0.0, length((uv - vec2(0.68, 0.48)) * vec2(uAspect, 1.0)));
+  col += uBody * 0.09 * smoothstep(0.9, 0.0, length((uv - vec2(0.7, 0.32)) * vec2(uAspect, 1.0)));
   // fade into the page at the edges and the bottom
   float vig = smoothstep(0.45, 1.15, length((uv - vec2(0.55, 0.6)) * vec2(uAspect * 0.7, 1.1)));
   col = mix(col, uBg, clamp(vig + smoothstep(0.35, 0.0, uv.y) * 0.8, 0.0, 1.0));
   col = mix(uBg, col, uOcean);
-  col += (hash12(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0; // dither against banding
+  // fine film grain (also dithers away banding) and slow scan lines
+  col += (hash12(gl_FragCoord.xy + fract(uTime * 7.0) * 113.0) - 0.5) * 0.028;
+  col *= 1.0 - 0.05 * step(2.0, mod(gl_FragCoord.y + floor(uTime * 12.0), 3.0)) * uOcean;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
