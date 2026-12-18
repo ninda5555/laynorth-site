@@ -129,9 +129,8 @@ void main(){
   float g = smoothstep(0.85, 0.0, length((uv - uGlowPos) * vec2(uAspect, 1.0)));
   col += uDeep * g * 0.55 * uGlow;
   col += uMint * pow(g, 3.0) * 0.035 * uGlow;
-  // fine film grain (also dithers away banding) and faint scan lines
-  col += (hash12(gl_FragCoord.xy + fract(uTime * 7.0) * 113.0) - 0.5) * 0.024;
-  col *= 1.0 - 0.035 * step(2.0, mod(gl_FragCoord.y + floor(uTime * 12.0), 3.0));
+  // very fine dither against banding
+  col += (hash12(gl_FragCoord.xy) - 0.5) * 0.008;
   gl_FragColor = vec4(col, 1.0);
 }
 `;
@@ -164,13 +163,13 @@ void main(){
   vec2 p = vUv * 2.0 - 1.0; p.x *= uAspect;
   float cr = cos(uRot), sr = sin(uRot);
   p = vec2(cr * p.x - sr * p.y, sr * p.x + cr * p.y);
-  float ax = max(uAspect, 1.0) * 1.25;
+  float ax = uAspect * 1.25;
   float s = clamp((p.x + ax) / (2.0 * ax), 0.0, 1.0);
-  float t = uTime * 0.55;
+  float t = uTime * 0.7;
   float yc = mix(uY0, uY1, smoothstep(0.0, 1.0, s)) + uBend * sin(3.14159 * s) + 0.04 * sin(s * 5.0 + t * 0.7);
   float v = (p.y - yc) / uWidth;                 // -1..1 across the band
   float px = 2.0 / uRes.y;                       // one pixel in p units
-  const float N = 34.0;
+  const float N = 48.0;
   float fi0 = floor((v + 1.0) * 0.5 * N);
   vec3 col = vec3(0.0);
   float soft = uSoft;
@@ -191,14 +190,15 @@ void main(){
     vec3 c = mix(uTeal, uEm, smoothstep(-1.0, 0.1, o));
     c = mix(c, uLime, smoothstep(0.2, 1.0, o) * (0.5 + 0.5 * r1));
     float gain = (0.35 + 0.65 * r3) * (1.0 - 0.55 * edge * edge) * (1.0 + 0.9 * exp(-o * o * 5.0));
-    col += c * (core * mix(1.7, 0.5, soft) + halo * 0.09) * seg * gain;
+    col += c * (core * mix(2.3, 0.7, soft) + halo * 0.12) * seg * gain;
   }
   float ends = smoothstep(0.0, 0.18, s) * (1.0 - 0.6 * smoothstep(0.8, 1.0, s));
   col *= ends;
   // soft body of light around the band
-  col += (uEm * 0.16 + uTeal * 0.05) * exp(-v * v * 1.3) * ends;
-  col += uDeep * 0.35 * exp(-v * v * 0.22);
-  col = 1.0 - exp(-col * 1.25);
+  col += (uEm * 0.3 + uTeal * 0.1) * exp(-v * v * 1.1) * ends;
+  col += uLime * 0.1 * exp(-v * v * 5.0) * ends;
+  col += uDeep * 0.45 * exp(-v * v * 0.2);
+  col = 1.0 - exp(-col * 1.5);
   gl_FragColor = vec4(col * uRibbon, 1.0);
 }
 `;

@@ -43,19 +43,12 @@ const showScreen = () => {
   shown = i;
 };
 const flowSteps = [...document.querySelectorAll('.flow li')];
-const device = document.querySelector<HTMLElement>('.device');
 const knockUpdate = (s: ScrollTrigger) => {
   story.knock = s.progress;
   showScreen();
   // the sample flow lights up step by step while the phone builds
   const lit = Math.floor(Math.max(0, (s.progress - 0.45) / 0.45) * flowSteps.length + 0.001);
   flowSteps.forEach((li, i) => li.classList.toggle('on', i < lit));
-  // with the Flow clip: the rain builds the clip's phone first, then the real app screens fade in over it
-  if (root.classList.contains('clips-on') && phone && device) {
-    const on = smooth(0.4, 0.55, s.progress);
-    phone.style.setProperty('--phone', on.toFixed(3));
-    device.style.setProperty('--clip', (1 - 0.82 * on).toFixed(3));
-  }
 };
 mm.add('(min-width: 821px)', () => {
   // desktop: pin Knocklane while the dots stream into a phone and the screens step through
@@ -81,6 +74,72 @@ if (lime && !reduced) {
       lime.style.setProperty('--txt', smooth(0.7, 1, grow).toFixed(3));
     },
   });
+}
+
+/* ---------- headlines rise word by word; cards fly and tilt in; a strip that follows the scroll ---------- */
+if (!reduced) {
+  // wrap each word (and each <i> accent) in a mask so it can rise out of it
+  document.querySelectorAll<HTMLElement>('[data-split]').forEach((h) => {
+    const parts: Node[] = [];
+    h.childNodes.forEach((n) => {
+      if (n.nodeType === Node.TEXT_NODE) {
+        (n.textContent || '').split(/(\s+)/).forEach((t) => {
+          if (!t) return;
+          if (/^\s+$/.test(t)) { parts.push(document.createTextNode(' ')); return; }
+          const w = document.createElement('span'); w.className = 'sw';
+          const i = document.createElement('span'); i.textContent = t; w.append(i); parts.push(w);
+        });
+      } else {
+        const w = document.createElement('span'); w.className = 'sw';
+        const i = document.createElement('span'); i.append(n.cloneNode(true)); w.append(i); parts.push(w);
+      }
+    });
+    h.setAttribute('aria-label', h.textContent || '');
+    h.replaceChildren(...parts);
+    h.classList.add('split');
+    const words = h.querySelectorAll('.sw > span');
+    words.forEach((w) => w.setAttribute('aria-hidden', 'true'));
+    gsap.set(words, { yPercent: 115, rotate: 5 });
+    ScrollTrigger.create({
+      trigger: h, start: 'top 88%', once: true,
+      onEnter: () => gsap.to(words, { yPercent: 0, rotate: 0, duration: 1.2, ease: 'expo.out', stagger: 0.07 }),
+    });
+  });
+  // the phone number counts in letter by letter
+  document.querySelectorAll<HTMLElement>('[data-chars]').forEach((el) => {
+    const t = el.textContent || '';
+    el.setAttribute('aria-label', t);
+    el.classList.add('chars');
+    el.replaceChildren(...[...t].map((c) => { const s = document.createElement('span'); s.className = 'ch'; s.setAttribute('aria-hidden', 'true'); s.textContent = c === ' ' ? '\u00a0' : c; return s; }));
+    const chars = el.querySelectorAll('.ch');
+    gsap.set(chars, { yPercent: 100, opacity: 0 });
+    ScrollTrigger.create({ trigger: el, start: 'top 90%', once: true, onEnter: () => gsap.to(chars, { yPercent: 0, opacity: 1, duration: 0.9, ease: 'expo.out', stagger: 0.035 }) });
+  });
+  // cards: fly up and tilt flat, one after another
+  ScrollTrigger.batch('[data-fly]', {
+    start: 'top 90%', once: true,
+    onEnter: (els) => gsap.fromTo(els,
+      { opacity: 0, y: 90, rotateX: -28, rotateY: 6, transformPerspective: 900, transformOrigin: '50% 100%' },
+      { opacity: 1, y: 0, rotateX: 0, rotateY: 0, duration: 1.3, ease: 'expo.out', stagger: 0.12, clearProps: 'transform' }),
+  });
+  gsap.set('[data-fly]', { opacity: 0 });
+  // the strip runs on its own and speeds up, or turns around, with the scroll
+  const track = document.querySelector<HTMLElement>('.mq-track');
+  if (track) {
+    const loop = gsap.to(track, { xPercent: -50, duration: 38, ease: 'none', repeat: -1 });
+    let boost = 0;
+    ScrollTrigger.create({
+      onUpdate: (st) => {
+        const v = st.getVelocity() / 300;
+        boost = gsap.utils.clamp(-6, 6, v);
+        gsap.to(loop, { timeScale: (st.direction < 0 ? -1 : 1) * (1 + Math.abs(boost)), duration: 0.25, overwrite: true });
+        gsap.to(loop, { timeScale: st.direction < 0 ? -1 : 1, duration: 1.2, delay: 0.25, ease: 'power2.out' });
+      },
+    });
+    gsap.fromTo('.marquee', { rotate: -3 }, { rotate: 1.5, ease: 'none', scrollTrigger: { trigger: '.marquee', start: 'top bottom', end: 'bottom top', scrub: true } });
+  }
+  // the Knocklane picture floats up a little slower than the page
+  gsap.fromTo('.device .phone', { y: 60, rotate: -3 }, { y: -40, rotate: 2, ease: 'none', scrollTrigger: { trigger: '#knocklane', start: 'top bottom', end: 'bottom top', scrub: true } });
 }
 
 /* ---------- section entrances ---------- */

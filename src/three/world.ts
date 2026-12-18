@@ -13,19 +13,14 @@ import {
   Vector4,
   WebGLRenderer,
   MathUtils,
-  Group,
-  PlaneGeometry,
-  TextureLoader,
-  NormalBlending,
 } from 'three';
 import gsap from 'gsap';
-import { story, stageValue, cardFly, smooth, type Tier } from '../story';
+import { story, stageValue, smooth, type Tier } from '../story';
 import { aura } from '../aura';
 import { palette } from './palette';
 import { rng, markPoint, chatPoint, webPoint, adsPoint, phonePoint, wavePoint, globePoint } from './shapes';
 import * as G from './glsl';
 
-const lerp = MathUtils.lerp;
 
 const TIERS = {
   high: { particles: 20000, dust: 2400, dpr: 2 },
@@ -90,6 +85,7 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   const grid = new LineSegments(gridGeo, gridMat);
   grid.position.y = -3.6;
   scene.add(grid);
+  grid.visible = false; // no dots or grids: the aura is the only light (pro pass, 18 Dec)
 
   /* ---------- dust ---------- */
   const DU = TIERS.high.dust;
@@ -110,6 +106,7 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   const dust = new Points(duGeo, duMat);
   dust.frustumCulled = false;
   scene.add(dust);
+  dust.visible = false;
 
   await yieldToMain();
   /* ---------- the dots: one position per shape ---------- */
@@ -156,29 +153,8 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   }));
   dots.frustumCulled = false;
   scene.add(dots);
+  dots.visible = false;
 
-  /* ---------- Knocklane: the four app screenshots as floating cards ---------- */
-  const A = 1385 / 640;
-  const cardGeo = new PlaneGeometry(1, A);
-  const loader = new TextureLoader();
-  const shots = ['/img/en-01-inbox.webp', '/img/en-05-calendar.webp', '/img/en-02-chat-summary.webp', '/img/en-10-daily-cash.webp'];
-  // gathered positions (x, y, z, yaw, roll, scale): a loose cloud in depth around a glow
-  const cardHome = [
-    [-1.5, 0.35, -3.2, 0.38, -0.05, 1.15],
-    [2.3, 0.95, -5.6, -0.42, 0.04, 1.2],
-    [-2.9, -1.0, -7.2, 0.5, 0.06, 1.25],
-    [1.15, -1.35, -2.4, -0.28, -0.03, 1.0],
-  ];
-  const cardsGroup = new Group();
-  scene.add(cardsGroup);
-  const cards = shots.map((src, i) => {
-    const u = { uMap: { value: loader.load(src, () => { u.uReady.value = 1; }) }, uAlpha: { value: 0 }, uReady: { value: 0 }, uMint: { value: palette.mint }, uSize: { value: [1, A] as [number, number] } };
-    const m = new Mesh(cardGeo, new ShaderMaterial({ vertexShader: G.cardVert, fragmentShader: G.cardFrag, uniforms: u, transparent: true, depthWrite: false, blending: NormalBlending }));
-    m.renderOrder = 5 + i;
-    cardsGroup.add(m);
-    return { m, u, h: cardHome[i] };
-  });
-  cardsGroup.visible = false;
 
   /* ---------- sizing and tiers ---------- */
   let vw = 0, vh = 0, halfH = 1, halfW = 1, narrow = false;
@@ -237,7 +213,6 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
   /* ---------- loop ---------- */
   const damp = { stage: 0, px: 0, py: 0, repel: 0, glowX: 0.72, glowY: 0.48 };
   const intro = gsap.to(pUniforms.uIntro, { value: 1, duration: 1.8, ease: 'expo.out', delay: 0.1 });
-  const phoneRect = { cx: 3, cy: 0, w: 1, h: 2.16 };
   let frames = 0, acc = 0, slow = 0, started = performance.now();
   let alive = true;
 
@@ -271,52 +246,7 @@ export async function startWorld(canvas: HTMLCanvasElement, tier: Exclude<Tier, 
       : smooth(5.4, 6, st) * (1 - smooth(6.3, 6.9, st));
     pUniforms.uAlpha.value = 1 - behindText * (narrow ? 0.55 : 0.45);
 
-    // phone target: the HTML phone's rectangle, in world units on the z = 0 plane
-    const fly = cardFly();
-    const cardsOn = story.knock > 0.001 && story.knock < 0.8;
-    if (story.phone && ((st > 4.4 && st < 5.8) || cardsOn)) {
-      const rc = story.phone.getBoundingClientRect();
-      phoneRect.cx = ((rc.left + rc.width / 2) / vw * 2 - 1) * halfW;
-      phoneRect.cy = -((rc.top + rc.height / 2) / vh * 2 - 1) * halfH;
-      phoneRect.w = (rc.width / vw) * 2 * halfW;
-      phoneRect.h = (rc.height / vh) * 2 * halfH;
-    }
-    pUniforms.uPhoneC.value.set(phoneRect.cx, phoneRect.cy, 0);
-    pUniforms.uPhoneS.value = [phoneRect.w * 1.04, phoneRect.h * 1.02];
-    if (story.phone && !document.documentElement.classList.contains('clips-on')) story.phone.style.setProperty('--phone', String(smooth(4.55, 4.95, st)));
-
-    // screenshot cards: gather around a glow, then fly past; the inbox card lands on the phone screen
-    const clipKL = document.documentElement.classList.contains('clips-on');
-    cardsGroup.visible = cardsOn && !clipKL;
-    if (cardsOn && !clipKL) {
-      const appear = smooth(0.0, 0.07, story.knock);
-      const e = fly * fly * (3 - 2 * fly);
-      cards.forEach((c, i) => {
-        const [hx, hy, hz, yaw, roll, sc] = c.h;
-        const drift = Math.sin(time.value * 0.6 + i * 1.7) * 0.08;
-        if (i === 0) {
-          c.m.position.set(lerp(hx, phoneRect.cx, e), lerp(hy + drift, phoneRect.cy, e), lerp(hz, 0.02, e));
-          c.m.rotation.set(0, lerp(yaw, 0, e), lerp(roll, 0, e));
-          c.m.scale.set(lerp(sc, phoneRect.w * 0.935, e), lerp(sc, phoneRect.h * 0.955 / A, e), 1);
-          c.u.uAlpha.value = appear * (1 - smooth(0.6, 0.7, story.knock));
-        } else {
-          const z = hz + e * 13;
-          c.m.position.set(hx * (1 + e * 1.2), hy * (1 + e * 0.8) + drift, z);
-          c.m.rotation.set(0, yaw * (1 + e), roll);
-          c.m.scale.setScalar(sc);
-          c.u.uAlpha.value = appear * (1 - smooth(5, 8.5, z));
-        }
-      });
-    }
-    // the dots step back while the cards fly
-    const cardDim = clipKL ? 0 : smooth(0.0, 0.1, story.knock) * (1 - smooth(0.22, 0.34, story.knock));
-    pUniforms.uAlpha.value *= 1 - 0.75 * cardDim;
-    // the hero belongs to the aura; with the Flow clips on, the clips show the phone and the globe instead of dots
-    pUniforms.uAlpha.value *= smooth(0.2, 0.65, story.hero);
-    if (clipKL) {
-      pUniforms.uAlpha.value *= 1 - smooth(0.0, 0.08, story.knock) * (1 - smooth(0.9, 1.0, story.knock));
-      pUniforms.uAlpha.value *= 1 - smooth(6.3, 6.8, st);
-    }
+    // the dots, cards and grid are off (pro pass, 18 Dec): only the aura and the soft background glow draw
 
     // the aura: a band of light fibres whose place is set by scroll (src/aura.ts)
     const ru = ribbonMat.uniforms;

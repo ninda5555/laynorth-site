@@ -153,3 +153,18 @@ Aninda asked for the look and feel of his green reference (a "Relay" site), with
   grows into a full card as you scroll ("Your front desk, always on WhatsApp.") and shrinks back.
 - **Flow clips:** the rain-into-phone clip plays behind the phone in Knocklane before the real app screens fade
   in; the globe clip sits beside "Let's talk". The dots step back where a clip shows the same thing.
+
+## Pro pass (added 18 Dec 2026, midday)
+
+Aninda's review: the green dots made it look AI-generated, the phone clip looked uneasy, and the aura needed to be
+bolder and flow down as you scroll. The brief is in the project files (laynorth-relay-pro-pass-prompt.md).
+
+- No dots anywhere: the 3D dot field, dust, grid, dotted hero pattern, contact dot grid, click sparks and scrambled
+  headings are gone. All three Flow clips are off the site (the ribbon clip's particles and the dotted globe read
+  as dots too; the phone clip read as uneasy).
+- The aura is the main visual: a wider, brighter band of fibres that keeps moving through each section and pours
+  downward as you scroll (on phones from top to bottom). A plain CSS band stands in until WebGL starts.
+- Knocklane keeps a small, plain app picture that drifts slower than the page.
+- Motion: headlines rise word by word, cards fly and tilt in, the phone number rises letter by letter, a strip of
+  what Knocklane does runs across the page and speeds up or turns with the scroll, and the hero workflow card draws
+  its lines and nodes in order.

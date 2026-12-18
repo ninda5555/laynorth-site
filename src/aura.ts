@@ -2,33 +2,33 @@
  * The aura: one band of green light fixed behind the whole page. Each section has its own resting place for it
  * (low on the left in the hero, sweeping down through "Boring in the ways that matter", and so on). As the page
  * scrolls, the band glides from one place to the next. The WebGL layer draws it as fine fibres at full screen
- * resolution; the ribbon clip underneath (a Flow clip by Aninda) adds a soft moving glow and is the fallback
- * when WebGL is off.
+ * resolution; a plain CSS band stands in until WebGL starts, or when it is off.
  */
 import { gsap } from 'gsap';
 
 type State = { y0: number; y1: number; bend: number; width: number; rot: number; soft: number; i: number };
 const keys = ['y0', 'y1', 'bend', 'width', 'rot', 'soft', 'i'] as const;
 
-// one resting place per section, in page order
+// one place per section, in page order. Read top to bottom, the band keeps pouring downward: it enters high in
+// each section and runs out low, and the scroll carries it on into the next one.
 const WIDE: [string, State][] = [
-  ['.hero', { y0: -1.15, y1: 0.55, bend: 0.28, width: 0.28, rot: 0, soft: 0, i: 1 }],
-  ['#what', { y0: -1.35, y1: -0.3, bend: 0.22, width: 0.3, rot: 0, soft: 0.3, i: 0.6 }],
-  ['#knocklane', { y0: 1.3, y1: 0.6, bend: -0.2, width: 0.3, rot: 0, soft: 0.55, i: 0.35 }],
-  ['.lime-sec', { y0: 0.55, y1: -0.45, bend: 0.12, width: 0.34, rot: 0, soft: 0.25, i: 0.85 }],
-  ['#proof', { y0: 0.95, y1: -0.9, bend: -0.25, width: 0.3, rot: 0, soft: 0.05, i: 1 }],
-  ['#setup', { y0: -0.55, y1: -1.25, bend: 0.2, width: 0.28, rot: 0, soft: 0.45, i: 0.55 }],
-  ['#contact', { y0: -1.25, y1: -1.05, bend: 0.12, width: 0.3, rot: 0, soft: 0.6, i: 0.35 }],
+  ['.hero', { y0: -0.95, y1: 0.75, bend: 0.3, width: 0.42, rot: 0, soft: 0, i: 1.15 }],
+  ['#what', { y0: 0.95, y1: -0.55, bend: 0.25, width: 0.44, rot: 0, soft: 0.1, i: 0.95 }],
+  ['#knocklane', { y0: 1.15, y1: -0.25, bend: -0.25, width: 0.46, rot: 0, soft: 0.15, i: 0.9 }],
+  ['.lime-sec', { y0: 0.75, y1: -0.95, bend: 0.2, width: 0.5, rot: 0, soft: 0.05, i: 1.1 }],
+  ['#proof', { y0: 1.1, y1: -1.0, bend: -0.3, width: 0.46, rot: 0, soft: 0, i: 1.2 }],
+  ['#setup', { y0: 0.6, y1: -1.15, bend: 0.25, width: 0.44, rot: 0, soft: 0.1, i: 1.0 }],
+  ['#contact', { y0: 0.2, y1: -0.9, bend: 0.3, width: 0.5, rot: 0, soft: 0.05, i: 1.15 }],
 ];
-// on a phone the band runs from top to bottom, so it reads as light pouring down the page
+// on a phone the band runs from top to bottom, so it reads as light pouring down the screen
 const NARROW: [string, State][] = [
-  ['.hero', { y0: -1.2, y1: 0.4, bend: 0.25, width: 0.22, rot: -1.15, soft: 0, i: 0.95 }],
-  ['#what', { y0: -1.5, y1: -0.6, bend: 0.2, width: 0.24, rot: -1.25, soft: 0.3, i: 0.55 }],
-  ['#knocklane', { y0: 1.2, y1: 0.7, bend: -0.2, width: 0.24, rot: -1.0, soft: 0.5, i: 0.3 }],
-  ['.lime-sec', { y0: 0.4, y1: -0.5, bend: 0.15, width: 0.26, rot: -1.2, soft: 0.25, i: 0.8 }],
-  ['#proof', { y0: 0.9, y1: -0.9, bend: -0.2, width: 0.24, rot: -1.1, soft: 0.05, i: 0.95 }],
-  ['#setup', { y0: -0.6, y1: -1.3, bend: 0.2, width: 0.22, rot: -1.2, soft: 0.45, i: 0.5 }],
-  ['#contact', { y0: -1.3, y1: -1.1, bend: 0.1, width: 0.24, rot: -1.1, soft: 0.6, i: 0.3 }],
+  ['.hero', { y0: -1.1, y1: 0.6, bend: 0.3, width: 0.34, rot: 0, soft: 0, i: 1.1 }],
+  ['#what', { y0: 0.9, y1: -0.7, bend: 0.25, width: 0.36, rot: 0, soft: 0.1, i: 0.9 }],
+  ['#knocklane', { y0: 1.0, y1: -0.4, bend: -0.25, width: 0.36, rot: 0, soft: 0.15, i: 0.85 }],
+  ['.lime-sec', { y0: 0.6, y1: -0.9, bend: 0.2, width: 0.4, rot: 0, soft: 0.05, i: 1.05 }],
+  ['#proof', { y0: 1.0, y1: -1.0, bend: -0.3, width: 0.36, rot: 0, soft: 0, i: 1.15 }],
+  ['#setup', { y0: 0.6, y1: -1.1, bend: 0.25, width: 0.34, rot: 0, soft: 0.1, i: 0.95 }],
+  ['#contact', { y0: 0.2, y1: -0.9, bend: 0.3, width: 0.38, rot: 0, soft: 0.05, i: 1.1 }],
 ];
 
 export const aura: State & { on: boolean } = { ...WIDE[0][1], on: false };
@@ -52,11 +52,15 @@ function target(): State {
   while (k < tops.length - 1 && mid >= tops[k + 1]) k++;
   const a = table[k][1];
   const b = table[Math.min(k + 1, table.length - 1)][1];
-  const span = (tops[k + 1] ?? tops[k] + 1) - tops[k];
-  // hold each resting place through most of its section, then glide in the last 45%
-  const f = k + 1 < tops.length ? ease(Math.min(1, Math.max(0, ((mid - tops[k]) / span - 0.55) / 0.45))) : 0;
+  const span = (tops[k + 1] ?? tops[k] + innerHeight) - tops[k];
+  const local = Math.min(1, Math.max(0, (mid - tops[k]) / span));
+  // glide the whole way through each section, never hold still
+  const f = k + 1 < tops.length ? ease(local) : 0;
   const out = {} as State;
   keys.forEach((key) => { out[key] = lerp(a[key], b[key], f); });
+  // and within a section the band slides down a little as you scroll, so it always reads as pouring down
+  const drift = (local - 0.5) * 0.35;
+  out.y0 -= drift; out.y1 -= drift;
   return out;
 }
 
@@ -73,12 +77,12 @@ export function startAura(reduced: boolean) {
     const t = target();
     keys.forEach((key) => { aura[key] += (t[key] - aura[key]) * k; });
     if (layer) {
-      // the clip's own ribbons rise at about 62 degrees; turn it to follow the band
+      // the CSS band (shown only until the WebGL fibres take over) follows the same path
       const asp = innerWidth / innerHeight;
       const ang = (Math.atan2((aura.y1 - aura.y0) * 0.5, asp * 1.25) - aura.rot) * 57.3;
-      const mid = (aura.y0 + aura.y1) * 0.5 + aura.bend;
-      layer.style.transform = `translate3d(0,${(-mid * 50).toFixed(2)}vh,0) rotate(${(62 - ang).toFixed(2)}deg)`;
-      layer.style.opacity = (aura.i * (0.2 + 0.25 * aura.soft)).toFixed(3);
+      const mid = (aura.y0 + aura.y1) * 0.5 + aura.bend * 0.6;
+      layer.style.transform = `translate3d(0,${(-mid * 50).toFixed(2)}vh,0) rotate(${(-ang).toFixed(2)}deg)`;
+      layer.style.opacity = Math.min(1, aura.i * 0.6).toFixed(3);
     }
   };
   gsap.ticker.add(tick);
