@@ -1,8 +1,8 @@
-
 name = "long-violet-8034"
 compatibility_date = "2026-12-07"
 workers_dev = true
 
 [assets]
-directory = "./"
+# The built site. Run `npm run build` and commit dist/ before pushing to main.
+directory = "./dist"
 # Auto deployment enabled
