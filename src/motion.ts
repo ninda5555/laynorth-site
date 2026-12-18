@@ -139,7 +139,7 @@ if (!reduced) {
     gsap.fromTo('.marquee', { rotate: -3 }, { rotate: 1.5, ease: 'none', scrollTrigger: { trigger: '.marquee', start: 'top bottom', end: 'bottom top', scrub: true } });
   }
   // the Knocklane picture floats up a little slower than the page
-  gsap.fromTo('.device .phone', { y: 60, rotate: -3 }, { y: -40, rotate: 2, ease: 'none', scrollTrigger: { trigger: '#knocklane', start: 'top bottom', end: 'bottom top', scrub: true } });
+  gsap.fromTo('.device', { y: 50 }, { y: -50, ease: 'none', scrollTrigger: { trigger: '#knocklane', start: 'top bottom', end: 'bottom top', scrub: true } });
 }
 
 /* ---------- section entrances ---------- */
